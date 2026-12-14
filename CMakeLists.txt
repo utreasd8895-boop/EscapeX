@@ -9,7 +9,9 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+option(ESCAPEX_BUILD_GUI   "Build the Qt 6 desktop application" ON)
 option(ESCAPEX_BUILD_TESTS "Build the console unit tests" ON)
+option(ESCAPEX_BUILD_GUI_SMOKE_TEST "Build the GUI smoke test (renders every screen to PNG)" OFF)
 
 if(MSVC)
     add_compile_options(/W4 /permissive-)
@@ -37,6 +39,46 @@ add_library(EscapeXCore STATIC
     Game/PuzzleManager.cpp
 )
 target_include_directories(EscapeXCore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+
+# ----------------------------------------------------------------------------
+#  Qt 6 Widgets application
+# ----------------------------------------------------------------------------
+if(ESCAPEX_BUILD_GUI)
+    find_package(Qt6 REQUIRED COMPONENTS Widgets)
+    if(COMMAND qt_standard_project_setup)    # Qt >= 6.3
+        qt_standard_project_setup()          # enables AUTOMOC / AUTOUIC
+    else()
+        set(CMAKE_AUTOMOC ON)
+        set(CMAKE_AUTOUIC ON)
+    endif()
+    set(CMAKE_AUTORCC ON)
+
+    set(ESCAPEX_GUI_SOURCES
+        GUI/Theme.h
+        GUI/DsCanvas.h
+        GUI/DsCanvas.cpp
+        GUI/RoomScene.h
+        GUI/RoomScene.cpp
+        GUI/GameWindow.h
+        GUI/GameWindow.cpp
+        GUI/VisualizerWindow.h
+        GUI/VisualizerWindow.cpp
+        GUI/MainWindow.h
+        GUI/MainWindow.cpp
+        Resources/resources.qrc
+    )
+
+    qt_add_executable(EscapeX main.cpp ${ESCAPEX_GUI_SOURCES})
+    target_link_libraries(EscapeX PRIVATE EscapeXCore Qt6::Widgets)
+    set_target_properties(EscapeX PROPERTIES
+        WIN32_EXECUTABLE ON          # no console window on Windows
+        MACOSX_BUNDLE ON)
+
+    if(ESCAPEX_BUILD_GUI_SMOKE_TEST)
+        qt_add_executable(GuiSmokeTest Tests/GuiSmokeTest.cpp ${ESCAPEX_GUI_SOURCES})
+        target_link_libraries(GuiSmokeTest PRIVATE EscapeXCore Qt6::Widgets)
+    endif()
+endif()
 
 # ----------------------------------------------------------------------------
 #  Tests (plain executables, registered with CTest)

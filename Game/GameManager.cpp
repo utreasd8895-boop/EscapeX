@@ -48,7 +48,7 @@ void GameManager::buildWorld() {
     rooms.insert(ROOM_LAB, std::move(lab));
 
     // ---------------- Room 2: The Archive -----------------------------------
-    Room archive(ROOM_ARCHIVE, "The Archive",
+    Room archive(ROOM_ARCHIVE, "Archive",
                  "Tall bookshelves full of dusty records. Classified files lie on a "
                  "reading table next to a locked steel safe.",
                  false);
