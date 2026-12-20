@@ -44,7 +44,9 @@ static void playToVictory(GameManager& gm) {
 }
 
 static void testStartState() {
-    testfw::section("Start state");
+    testfw::section("Start of a new game",
+                    "player in the Laboratory, 10:00 on the clock, 3 puzzles",
+                    "actions before the game started are refused");
     GameManager gm;
     CHECK(!gm.isPlaying());
     CHECK(!gm.moveToRoom(ROOM_STORAGE).success);   // not started yet
@@ -63,7 +65,9 @@ static void testStartState() {
 }
 
 static void testLockedRoomsAndPuzzles() {
-    testfw::section("Locked rooms / puzzles");
+    testfw::section("Locked rooms and locked puzzles",
+                    "Storage is open, BFS neighbours only",
+                    "LOCKED door, room without a door, room that does not exist, puzzle of another room");
     GameManager gm;
     gm.startGame();
     ActionResult r = gm.moveToRoom(ROOM_ARCHIVE);
@@ -85,7 +89,9 @@ static void testLockedRoomsAndPuzzles() {
 }
 
 static void testPuzzlesAndItems() {
-    testfw::section("Puzzles, answers and items");
+    testfw::section("Puzzles, answers and items",
+                    "correct answers (any case, extra spaces), items unlock doors",
+                    "WRONG answers with feedback, empty answer, solve twice, take item twice");
     GameManager gm;
     gm.startGame();
 
@@ -134,7 +140,9 @@ static void testPuzzlesAndItems() {
 }
 
 static void testClues() {
-    testfw::section("Clues");
+    testfw::section("Clues",
+                    "inspecting an object adds its clue",
+                    "same clue twice, object from another room");
     GameManager gm;
     gm.startGame();
     CHECK(gm.inspectObject(11).success);
@@ -146,7 +154,9 @@ static void testClues() {
 }
 
 static void testSortingChallenge() {
-    testfw::section("Sorting challenge (Corrupted Records)");
+    testfw::section("Sorting challenge (Corrupted Records)",
+                    "all 4 algorithms sorting by Timestamp reveal SAFE=FTDBQF",
+                    "UNSORTED or TAMPERED records rejected, wrong property keeps message scrambled, wrong room, solve twice");
     GameManager gm;
     gm.startGame();
     // Not in the Archive yet
@@ -199,7 +209,9 @@ static void testSortingChallenge() {
 }
 
 static void testLanguage() {
-    testfw::section("Localization");
+    testfw::section("English / Arabic",
+                    "rooms, history and messages switch language",
+                    "every dictionary row has both languages, missing key, placeholders");
     GameManager gm;
     gm.startGame();
     i18n::setLanguage(i18n::Language::Arabic);
@@ -227,7 +239,9 @@ static void testLanguage() {
 }
 
 static void testUndo() {
-    testfw::section("Undo (Stack)");
+    testfw::section("Undo (Stack)",
+                    "undo a move, a collected item (door locks again), a clue",
+                    "nothing to undo, timer NOT rewound, solved puzzle stays solved");
     GameManager gm;
     gm.startGame();
     CHECK(!gm.canUndo());
@@ -260,7 +274,9 @@ static void testUndo() {
 }
 
 static void testHints() {
-    testfw::section("Hints (Queue)");
+    testfw::section("Hints (Queue)",
+                    "requests answered oldest first (FIFO)",
+                    "EMPTY queue, duplicate request, hint for a solved puzzle, undo does not restore hints");
     GameManager gm;
     gm.startGame();
     CHECK(!gm.processNextHint().success);         // empty queue
@@ -291,7 +307,9 @@ static void testHints() {
 }
 
 static void testVictoryAndGameOver() {
-    testfw::section("Victory / Game Over / Restart");
+    testfw::section("Victory, Game Over and Restart",
+                    "full play-through to victory, restart resets everything",
+                    "TIME RUNS OUT at 00:00, countdown stops, no actions after the end");
     GameManager gm;
     gm.startGame();
     playToVictory(gm);
@@ -344,7 +362,9 @@ static void testVictoryAndGameOver() {
 }
 
 static void testRouteAndStructures() {
-    testfw::section("Room graph / BFS route");
+    testfw::section("Room map and BFS route",
+                    "shortest route Laboratory -> Archive -> Control Room",
+                    "time formatting 10:05");
     GameManager gm;
     gm.startGame();
     std::vector<std::string> route = gm.getRouteTo(ROOM_CONTROL);
@@ -358,7 +378,9 @@ static void testRouteAndStructures() {
     CHECK(GameManager::formatTime(605) == "10:05");
 }
 
-int main() {
+// Called by Tests/AllTests.cpp (the main that runs every test).
+int runGameTests() {
+    testfw::suite("PART 3 - Game logic (escape room rules)");
     testStartState();
     testLockedRoomsAndPuzzles();
     testPuzzlesAndItems();
@@ -371,3 +393,12 @@ int main() {
     testRouteAndStructures();
     return testfw::summary("GameTests");
 }
+
+#ifndef ESCAPEX_ALL_TESTS
+// Stand-alone executable: run only this file's tests.
+int main() {
+    const int result = runGameTests();
+    testfw::finalReport();
+    return result;
+}
+#endif

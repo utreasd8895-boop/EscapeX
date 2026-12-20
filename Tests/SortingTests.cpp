@@ -51,18 +51,24 @@ static void checkAlgorithm(Algorithm algo, std::vector<Record> data, Key key, bo
 }
 
 static void testCorrectness() {
-    testfw::section("All algorithms x all keys x many inputs");
-    for (Algorithm algo : kAll) {
-        bool allOk = true;
+    testfw::section("Bubble / Insertion / Merge / Quick Sort",
+                    "4 algorithms x 3 keys x arrays of 0..40 records, replaying the recorded steps",
+                    "EMPTY array and 1 record included");
+    // one check per sorted array: 4 algorithms x 3 keys x 41 sizes x 5 inputs
+    for (Algorithm algo : kAll)
         for (Key key : kKeys)
             for (int n = 0; n <= 40; ++n)
-                for (unsigned seed = 1; seed <= 5; ++seed) checkAlgorithm(algo, makeRecords(n, seed * 31 + n), key, allOk);
-        CHECK(allOk);
-    }
+                for (unsigned seed = 1; seed <= 5; ++seed) {
+                    bool ok = true;
+                    checkAlgorithm(algo, makeRecords(n, seed * 31 + n), key, ok);
+                    CHECK(ok);
+                }
 }
 
 static void testEdgeCases() {
-    testfw::section("Edge cases (empty, one, sorted, reversed, all equal)");
+    testfw::section("Sorting edge cases",
+                    "",
+                    "empty, one record, ALREADY SORTED, REVERSED, all values EQUAL");
     for (Algorithm algo : kAll) {
         bool ok = true;
         checkAlgorithm(algo, {}, Key::Id, ok);
@@ -85,7 +91,9 @@ static void testEdgeCases() {
 }
 
 static void testStability() {
-    testfw::section("Duplicates keep their IDs (stability of Bubble/Insertion/Merge)");
+    testfw::section("Duplicates (stability)",
+                    "records keep their IDs and fields when they move",
+                    "many equal priorities keep their original order (Bubble, Insertion, Merge)");
     std::vector<Record> data = makeRecords(30, 77);   // priorities 1..5 -> many duplicates
     for (Algorithm algo : {Algorithm::Bubble, Algorithm::Insertion, Algorithm::Merge}) {
         std::vector<Record> a = data;
@@ -108,7 +116,9 @@ static void testStability() {
 }
 
 static void testCounters() {
-    testfw::section("Comparison / swap / move counters");
+    testfw::section("Comparisons / swaps / moves (complexity)",
+                    "Merge Sort <= n log n comparisons",
+                    "BEST case O(n) on sorted input, WORST case n(n-1)/2 for reversed / Quick on sorted");
     std::vector<Record> sorted = makeRecords(20, 5);
     std::vector<Record> tmp(20);
     NullSink ns;
@@ -145,7 +155,9 @@ static void testCounters() {
 }
 
 static void testTraceContent() {
-    testfw::section("Recorded steps describe the algorithm");
+    testfw::section("Recorded animation steps",
+                    "Quick Sort records pivots, Merge Sort records merge ranges",
+                    "Merge Sort never swaps");
     std::vector<Record> a = makeRecords(10, 11);
     std::vector<Record> tmp(10);
     VectorSink q, m;
@@ -164,7 +176,9 @@ static void testTraceContent() {
 }
 
 static void testChallengeData() {
-    testfw::section("Challenge records");
+    testfw::section("Challenge records",
+                    "sorting by Timestamp reads SAFE=FTDBQF",
+                    "generated records are never already sorted");
     Record r[game::RECORD_COUNT];
     game::generateRecords(r, game::RECORD_COUNT, 123u, game::RECORDS_MESSAGE);
     CHECK(!isSorted(r, game::RECORD_COUNT, Key::Timestamp));
@@ -175,7 +189,9 @@ static void testChallengeData() {
     CHECK(game::formatTimestamp(545) == "09:05");
 }
 
-int main() {
+// Called by Tests/AllTests.cpp (the main that runs every test).
+int runSortingTests() {
+    testfw::suite("PART 2 - Sorting algorithms");
     testCorrectness();
     testEdgeCases();
     testStability();
@@ -184,3 +200,12 @@ int main() {
     testChallengeData();
     return testfw::summary("SortingTests");
 }
+
+#ifndef ESCAPEX_ALL_TESTS
+// Stand-alone executable: run only this file's tests.
+int main() {
+    const int result = runSortingTests();
+    testfw::finalReport();
+    return result;
+}
+#endif

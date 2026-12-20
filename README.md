@@ -116,7 +116,7 @@ EscapeX/
 ├── Game/                   # GameConfig, Player, Puzzle, Room, GameManager, PuzzleManager, CorruptedRecords (no Qt)
 ├── GUI/                    # MainWindow, GameWindow, VisualizerWindow, SortingWidget, DsCanvas, RoomScene, Tr, Theme
 ├── Resources/              # resources.qrc, styles/dark.qss, styles/rtl.qss, images/icon.png
-├── Tests/                  # DataStructureTests, GameTests, SortingTests, GuiSmokeTest, TestFramework.h
+├── Tests/                  # AllTests (the test main), DataStructureTests, GameTests, SortingTests, GuiSmokeTest
 └── docs/                   # ARCHITECTURE, TECHNICAL_REPORT, PRESENTATION, screenshots
 ```
 
@@ -136,10 +136,15 @@ Presentation outline: [`docs/PRESENTATION.md`](docs/PRESENTATION.md)
 
 ## Testing
 
+**`AllTests` is the test main of the project** (`Tests/AllTests.cpp`): one console program that runs every suite and
+prints, for each of the 23 tested features, the normal cases and the edge cases it covers – 2835 checks in total.
+In Qt Creator choose the **AllTests** target (bottom-left) and press Run; the report appears in *Application Output*.
+Each suite can still be run on its own (`DataStructureTests`, `SortingTests`, `GameTests`).
+
 | Suite | What it covers |
 |---|---|
 | `DataStructureTests` (170 checks) | LIFO/FIFO, empty structures and underflow, head/middle/tail deletion, forced hash collisions and their removal, negative keys, BST insert/search/3 traversals/clear, graph connectivity, BFS, disconnected vertices, path reconstruction, 10-vertex limit |
-| `SortingTests` (27 checks, thousands of arrays) | all 4 algorithms × 3 keys × sizes 0–40, empty / one / sorted / reversed / all-equal input, duplicates keep their IDs (stability of Bubble/Insertion/Merge), exact best/worst-case comparison counts, replaying the recorded steps reproduces the sorted array |
+| `SortingTests` (2460+ checks) | all 4 algorithms × 3 keys × sizes 0–40, empty / one / sorted / reversed / all-equal input, duplicates keep their IDs (stability of Bubble/Insertion/Merge), exact best/worst-case comparison counts, replaying the recorded steps reproduces the sorted array |
 | `GameTests` (182 checks) | correct and wrong answers, locked rooms and puzzles, duplicate items, Undo (the timer is not rewound and hints are not restored), FIFO hints, victory, game over (countdown stops), full restart |
 | `GuiSmokeTest` (21 checks) | plays a full game through the real buttons (including the sorting challenge with a wrong and a right property), victory, game over, the sorting lab tab, switching to Arabic and back while a game is running |
 

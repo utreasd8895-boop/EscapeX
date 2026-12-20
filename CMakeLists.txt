@@ -107,4 +107,15 @@ if(ESCAPEX_BUILD_TESTS)
     add_executable(SortingTests Tests/SortingTests.cpp Tests/TestFramework.h)
     target_link_libraries(SortingTests PRIVATE EscapeXCore)
     add_test(NAME SortingTests COMMAND SortingTests)
+
+    # One main that runs EVERY test (normal + edge cases) - used in the demo video.
+    add_executable(AllTests
+        Tests/AllTests.cpp
+        Tests/DataStructureTests.cpp
+        Tests/SortingTests.cpp
+        Tests/GameTests.cpp
+        Tests/TestFramework.h)
+    target_compile_definitions(AllTests PRIVATE ESCAPEX_ALL_TESTS)
+    target_link_libraries(AllTests PRIVATE EscapeXCore)
+    add_test(NAME AllTests COMMAND AllTests)
 endif()

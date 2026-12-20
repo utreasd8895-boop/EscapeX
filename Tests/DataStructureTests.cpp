@@ -28,7 +28,9 @@ static std::string listToString(const LinkedList<T>& list) {
 }
 
 static void testStack() {
-    testfw::section("Stack");
+    testfw::section("Stack",
+                    "push / pop / peek in LIFO order, forEach from top to bottom",
+                    "pop & peek on an EMPTY stack throw, 1000 pushes, clear(), move");
     Stack<int> s;
     CHECK(s.isEmpty());
     CHECK(s.size() == 0);
@@ -68,7 +70,9 @@ static void testStack() {
 }
 
 static void testQueue() {
-    testfw::section("Queue");
+    testfw::section("Queue",
+                    "enqueue / dequeue / front in FIFO order",
+                    "dequeue & front on an EMPTY queue throw, rear reset after emptying");
     Queue<int> q;
     CHECK(q.isEmpty());
     CHECK_THROWS(q.dequeue());
@@ -100,7 +104,9 @@ static void testQueue() {
 }
 
 static void testLinkedList() {
-    testfw::section("LinkedList");
+    testfw::section("Linked List",
+                    "insert at head and tail, search, display",
+                    "delete HEAD, MIDDLE and TAIL, missing value, empty list, reuse after empty");
     LinkedList<int> list;
     CHECK(list.isEmpty());
     CHECK(list.search(1) == -1);
@@ -144,7 +150,9 @@ static void testLinkedList() {
 }
 
 static void testHashTable() {
-    testfw::section("HashTable");
+    testfw::section("Hash Table",
+                    "insert / search / update / remove / display",
+                    "forced COLLISIONS, remove from head/middle/tail of a chain, negative keys, empty buckets");
     HashTable<std::string> table(5);
     CHECK(table.isEmpty());
     CHECK(table.search(1) == nullptr);
@@ -199,7 +207,9 @@ static void testHashTable() {
 }
 
 static void testBinaryTree() {
-    testfw::section("BinarySearchTree");
+    testfw::section("Binary Search Tree",
+                    "insert, search, preorder / inorder / postorder, parent lookup",
+                    "empty tree, DUPLICATE insert, missing value, clear() then reuse");
     BinarySearchTree<int> bst;
     CHECK(bst.isEmpty());
     CHECK(!bst.search(5));
@@ -243,7 +253,9 @@ static void testBinaryTree() {
     CHECK(!bst.search(50));
     CHECK(bst.insert(1));         // usable after clear
 
-    testfw::section("BinaryTree (progression)");
+    testfw::section("Binary Tree (puzzle progression)",
+                    "root 101 with children 102 and 103",
+                    "second root rejected, occupied slot, missing parent");
     BinaryTree<int> prog;
     CHECK(prog.setRoot(101));
     CHECK(!prog.setRoot(999));
@@ -262,7 +274,9 @@ static void testBinaryTree() {
 }
 
 static void testGraph() {
-    testfw::section("Graph");
+    testfw::section("Graph (adjacency matrix + BFS)",
+                    "add vertices/edges, connectivity, BFS order, shortest path",
+                    "DISCONNECTED vertex, duplicate edge, self-loop, missing vertex, 10-vertex limit");
     Graph g;
     CHECK(g.isEmpty());
     CHECK(g.addVertex(1, "Lab"));
@@ -317,7 +331,9 @@ static void testGraph() {
     CHECK(!g.hasVertex(1));
 }
 
-int main() {
+// Called by Tests/AllTests.cpp (the main that runs every test).
+int runDataStructureTests() {
+    testfw::suite("PART 1 - The six data structures");
     testStack();
     testQueue();
     testLinkedList();
@@ -326,3 +342,12 @@ int main() {
     testGraph();
     return testfw::summary("DataStructureTests");
 }
+
+#ifndef ESCAPEX_ALL_TESTS
+// Stand-alone executable: run only this file's tests.
+int main() {
+    const int result = runDataStructureTests();
+    testfw::finalReport();
+    return result;
+}
+#endif
