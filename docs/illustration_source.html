@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{width:1920px;height:1080px;overflow:hidden;font-family:Inter,sans-serif;color:#e2e8f0;
+background:radial-gradient(circle at 18% 20%,#22d3ee26,transparent 38%),radial-gradient(circle at 85% 85%,#a855f72e,transparent 40%),
+repeating-linear-gradient(0deg,#121a30 0 1px,transparent 1px 40px),repeating-linear-gradient(90deg,#121a30 0 1px,transparent 1px 40px),#070b16}
+header{position:absolute;left:64px;top:46px;right:64px;display:flex;align-items:flex-end;gap:28px}
+.logo{font-size:84px;font-weight:900;line-height:.9;letter-spacing:-1px}.logo b{color:#22d3ee}.logo i{color:#a855f7;font-style:normal}
+.sub{padding-bottom:8px}.sub h2{font-size:22px;letter-spacing:9px;font-weight:700;color:#cbd5e1}.sub p{font-size:19px;color:#94a3b8;margin-top:6px}
+.tag{margin-left:auto;display:flex;gap:10px;padding-bottom:10px}.tag span{border:1px solid #2a3a63;background:#0f1629;border-radius:20px;padding:7px 16px;font-size:16px;font-weight:600;color:#cbd5e1}
+.lbl{font:700 14px Inter;letter-spacing:3px;color:#22d3ee;text-transform:uppercase}
+/* map */
+#map{position:absolute;left:64px;top:206px;width:1130px;height:740px}
+#map svg{position:absolute;inset:0}
+.room{position:absolute;width:470px;background:#0f1629ee;border:2px solid #2a3a63;border-radius:20px;padding:20px 22px}
+.room h3{font-size:27px;font-weight:800;margin:6px 0 4px}.room .d{font-size:16px;color:#94a3b8;line-height:1.45}
+.room .pz{margin-top:12px;display:flex;align-items:center;gap:12px;background:#121c33;border:1px solid #22304f;border-radius:12px;padding:10px 14px;font-size:16px}
+.pz b{font:700 16px DejaVu Sans Mono;color:#fbbf24;white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{font-size:14.5px;font-weight:700;border-radius:8px;padding:5px 11px;border:1.5px solid}
+.num{position:absolute;top:-16px;right:20px;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font:800 18px DejaVu Sans Mono;color:#070b16}
+.lock{font-size:14px;font-weight:700;color:#fca5a5;margin-left:8px}
+/* right */
+#side{position:absolute;right:64px;top:206px;width:600px;height:740px;background:#0f1629e6;border:2px solid #1e2a47;border-radius:22px;padding:26px 28px}
+.row{display:grid;grid-template-columns:46px 1fr auto;gap:14px;align-items:center;padding:23px 0;border-bottom:1px solid #1a2541}
+.row:last-child{border:0}
+.ic{width:46px;height:46px;border-radius:12px;display:grid;place-items:center}
+.row h4{font-size:19px;font-weight:800}.row p{font-size:15px;color:#94a3b8;margin-top:3px;line-height:1.35}
+.o{font:700 14px DejaVu Sans Mono;color:#22d3ee;text-align:right;white-space:nowrap}
+footer{position:absolute;left:64px;right:64px;bottom:34px;display:flex;gap:16px}
+footer div{flex:1;background:#0f1629;border:1px solid #1e2a47;border-radius:14px;padding:14px 18px;font-size:16px;color:#cbd5e1;display:flex;gap:12px;align-items:center}
+footer b{font:800 24px DejaVu Sans Mono;color:#34d399}
+</style></head><body>
+<header><div class="logo"><b>Escape</b><i>X</i></div>
+<div class="sub"><h2>THE MYSTERY LABORATORY</h2><p>A C++ / Qt escape room where every game mechanic is a hand-written data structure — escape in 10 minutes.</p></div>
+<div class="tag"><span>C++17</span><span>Qt 6</span><span>No STL containers</span></div></header>
+
+<div id="map">
+<svg width="1130" height="740">
+ <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#34d399"/></marker></defs>
+ <!-- graph edges -->
+ <line x1="470" y1="150" x2="660" y2="150" stroke="#3b4f80" stroke-width="4"/>
+ <line x1="235" y1="320" x2="235" y2="455" stroke="#3b4f80" stroke-width="4"/>
+ <line x1="895" y1="330" x2="895" y2="455" stroke="#3b4f80" stroke-width="4"/>
+ <line x1="470" y1="590" x2="660" y2="590" stroke="#3b4f80" stroke-width="4"/>
+ <!-- BFS escape route -->
+ <path d="M470 120 H660" stroke="#34d399" stroke-width="5" stroke-dasharray="10 8" marker-end="url(#ah)" fill="none"/>
+ <path d="M940 330 V455" stroke="#34d399" stroke-width="5" stroke-dasharray="10 8" marker-end="url(#ah)" fill="none"/>
+ <rect x="478" y="170" width="174" height="56" rx="10" fill="#070b16" stroke="#1e2a47"/>
+ <text x="565" y="194" fill="#34d399" font-size="14" font-weight="800" text-anchor="middle" font-family="Inter">Laboratory Key</text>
+ <text x="565" y="214" fill="#94a3b8" font-size="13" text-anchor="middle" font-family="Inter">unlocks the Archive</text>
+ <rect x="955" y="365" width="170" height="56" rx="10" fill="#070b16" stroke="#1e2a47"/>
+ <text x="1040" y="389" fill="#34d399" font-size="14" font-weight="800" text-anchor="middle" font-family="Inter">Access Card</text>
+ <text x="1040" y="409" fill="#94a3b8" font-size="13" text-anchor="middle" font-family="Inter">unlocks the Control Room</text>
+ <rect x="300" y="365" width="320" height="56" rx="10" fill="#070b16" stroke="#1e2a47"/>
+ <text x="460" y="389" fill="#e2e8f0" font-size="14" font-weight="800" text-anchor="middle" font-family="Inter">Room map = Graph (adjacency matrix)</text>
+ <text x="460" y="409" fill="#34d399" font-size="13" text-anchor="middle" font-family="Inter">- - -  BFS shortest route to the exit</text>
+</svg>
+<div class="room" style="left:0;top:0;border-color:#22d3ee80"><span class="num" style="background:#22d3ee">1</span>
+ <div class="lbl">Room 1</div><h3>Research Laboratory</h3><div class="d">A desk full of papers, a terminal in LOCKDOWN and a sealed drawer.</div>
+ <div class="pz"><b>101</b> Complete 3, 6, 12, 24, ? to open the drawer</div>
+ <div class="chips"><span class="chip" style="color:#fbbf24;border-color:#fbbf2480">Hash Table · puzzle 101</span><span class="chip" style="color:#a855f7;border-color:#a855f780">Binary Tree · root puzzle</span></div></div>
+<div class="room" style="left:660px;top:0;border-color:#fbbf2480"><span class="num" style="background:#fbbf24">2</span>
+ <div class="lbl" style="color:#fbbf24">Room 2 <span class="lock">locked</span></div><h3>Archive</h3><div class="d">The safe's display is broken: its word is split across 11 corrupted records.</div>
+ <div class="pz"><b>SORT</b><span>by Timestamp reveals FTDBQF, then puzzle <b>102</b> decodes it</span></div>
+ <div class="chips"><span class="chip" style="color:#f472b6;border-color:#f472b680">Bubble · Insertion · Merge · Quick Sort</span></div></div>
+<div class="room" style="left:0;top:455px;border-color:#34d39980"><span class="num" style="background:#34d399">4</span>
+ <div class="lbl" style="color:#34d399">Optional</div><h3>Storage Room</h3><div class="d">Boxes, an old locker and one extra clue: the final code has 3 digits.</div>
+ <div class="chips"><span class="chip" style="color:#94a3b8;border-color:#94a3b880">Graph vertex · second route</span></div></div>
+<div class="room" style="left:660px;top:455px;border-color:#a855f780"><span class="num" style="background:#a855f7">3</span>
+ <div class="lbl" style="color:#a855f7">Room 3 <span class="lock">locked</span></div><h3>Security Control Room</h3><div class="d">Monitors explain the final code; the exit keypad waits.</div>
+ <div class="pz"><b>103</b> Lab code + letters of the password → escape</div>
+ <div class="chips"><span class="chip" style="color:#22d3ee;border-color:#22d3ee80">Graph + BFS · route here</span></div></div>
+</div>
+
+<div id="side"><div class="lbl" style="margin-bottom:6px">Problem → data structure → complexity</div>
+ <div class="row"><div class="ic" style="background:#22d3ee22"><svg width="28" height="28" viewBox="0 0 28 28"><rect x="5" y="4" width="18" height="5" rx="2" fill="#22d3ee"/><rect x="5" y="11.5" width="18" height="5" rx="2" fill="#22d3ee88"/><rect x="5" y="19" width="18" height="5" rx="2" fill="#22d3ee55"/></svg></div>
+  <div><h4>Undo the last action → Stack</h4><p>last move undone first (LIFO)</p></div><div class="o">push/pop O(1)</div></div>
+ <div class="row"><div class="ic" style="background:#3b82f622"><svg width="30" height="28" viewBox="0 0 30 28"><rect x="1" y="9" width="8" height="10" rx="2" fill="#3b82f6"/><rect x="11" y="9" width="8" height="10" rx="2" fill="#3b82f699"/><rect x="21" y="9" width="8" height="10" rx="2" fill="#3b82f655"/></svg></div>
+  <div><h4>Hint requests → Queue</h4><p>oldest request answered first (FIFO)</p></div><div class="o">enqueue O(1)</div></div>
+ <div class="row"><div class="ic" style="background:#a855f722"><svg width="30" height="28" viewBox="0 0 30 28"><circle cx="5" cy="14" r="4" fill="#a855f7"/><circle cx="15" cy="14" r="4" fill="#a855f7"/><circle cx="25" cy="14" r="4" fill="#a855f7"/><path d="M9 14h2M19 14h2" stroke="#a855f7" stroke-width="2"/></svg></div>
+  <div><h4>Activity history → Linked List</h4><p>append with a tail pointer</p></div><div class="o">insertAtEnd O(1)</div></div>
+ <div class="row"><div class="ic" style="background:#fbbf2422"><svg width="28" height="28" viewBox="0 0 28 28"><rect x="3" y="3" width="8" height="6" rx="1.5" fill="#fbbf24"/><rect x="3" y="11" width="8" height="6" rx="1.5" fill="#fbbf24"/><rect x="3" y="19" width="8" height="6" rx="1.5" fill="#fbbf24"/><path d="M11 14h5" stroke="#fbbf24" stroke-width="2"/><rect x="16" y="11" width="9" height="6" rx="1.5" fill="#fbbf2488"/></svg></div>
+  <div><h4>Puzzles &amp; rooms by ID → Hash Table</h4><p>separate chaining, h(k) = k mod m</p></div><div class="o">search O(1) avg</div></div>
+ <div class="row"><div class="ic" style="background:#34d39922"><svg width="30" height="28" viewBox="0 0 30 28"><circle cx="15" cy="6" r="4" fill="#34d399"/><circle cx="7" cy="22" r="4" fill="#34d399"/><circle cx="23" cy="22" r="4" fill="#34d399"/><path d="M13 9L9 19M17 9L21 19" stroke="#34d399" stroke-width="2"/></svg></div>
+  <div><h4>Puzzle progression → Binary Tree</h4><p>101 unlocks 102 and 103</p></div><div class="o">traversal O(n)</div></div>
+ <div class="row"><div class="ic" style="background:#22d3ee22"><svg width="30" height="28" viewBox="0 0 30 28"><circle cx="6" cy="6" r="4" fill="#22d3ee"/><circle cx="24" cy="6" r="4" fill="#22d3ee"/><circle cx="6" cy="22" r="4" fill="#22d3ee"/><circle cx="24" cy="22" r="4" fill="#22d3ee"/><path d="M10 6h10M6 10v8M24 10v8M10 22h10" stroke="#22d3ee" stroke-width="2"/></svg></div>
+  <div><h4>Room map → Graph + BFS</h4><p>adjacency matrix, BFS uses our Queue</p></div><div class="o">BFS O(V²)</div></div>
+ <div class="row"><div class="ic" style="background:#f472b622"><svg width="30" height="28" viewBox="0 0 30 28"><rect x="2" y="16" width="5" height="10" rx="1" fill="#f472b6"/><rect x="9" y="11" width="5" height="15" rx="1" fill="#f472b6"/><rect x="16" y="6" width="5" height="20" rx="1" fill="#f472b6"/><rect x="23" y="2" width="5" height="24" rx="1" fill="#f472b6"/></svg></div>
+  <div><h4>Corrupted records → Sorting</h4><p>Bubble, Insertion O(n²) · Merge, Quick O(n log n)</p></div><div class="o">animated steps</div></div>
+</div>
+
+<footer><div><b>2835</b> tests · normal + edge cases, one test main</div><div><b>7</b> interactive lab tabs · every button runs the real C++ class</div><div><b>EN / ع</b> full Arabic version with right-to-left layout</div></footer>
+</body></html>
