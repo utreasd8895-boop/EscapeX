@@ -19,8 +19,11 @@ constexpr int PUZZLE_LAB = 101;
 constexpr int PUZZLE_ARCHIVE = 102;
 constexpr int PUZZLE_FINAL = 103;
 
-// Items
-constexpr const char* ITEM_LAB_KEY = "Laboratory Key";
-constexpr const char* ITEM_ACCESS_CARD = "Security Access Card";
+// Items (translation keys - the visible name comes from Localization/)
+constexpr const char* ITEM_LAB_KEY = "item.labKey";
+constexpr const char* ITEM_ACCESS_CARD = "item.accessCard";
+
+// The "Corrupted Records" object in the Archive opens the sorting challenge.
+constexpr int OBJECT_CORRUPTED_RECORDS = 24;
 
 } // namespace game

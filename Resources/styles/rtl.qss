@@ -1,0 +1,25 @@
+
+/* =========================================================================
+   Arabic / right-to-left overrides (appended to dark.qss when Arabic is on)
+   - Arabic letters must stay joined, so no letter-spacing
+   - left-aligned buttons become right-aligned
+   ========================================================================= */
+* {
+    font-family: "Segoe UI", "Tahoma", "Noto Sans Arabic", "DejaVu Sans", sans-serif;
+}
+
+QLabel#sectionLabel, QLabel#subtitle, QLabel#resultTitle {
+    letter-spacing: 0px;
+}
+
+QLabel#sectionLabel {
+    font-size: 12px;
+}
+
+QWidget {
+    font-size: 14px;
+}
+
+QPushButton#object, QPushButton#door, QPushButton#doorLocked {
+    text-align: right;
+}

@@ -9,6 +9,7 @@
 //  methods and redraws from the snapshots it returns.
 // ============================================================================
 
+#include <QPointer>
 #include <QWidget>
 
 #include "Game/GameManager.h"
@@ -21,7 +22,10 @@ class QPushButton;
 class QTimer;
 class QVBoxLayout;
 class QGridLayout;
+class QDialog;
+class QLabel;
 class RoomScene;
+class SortingWidget;
 
 class GameWindow : public QWidget {
     Q_OBJECT
@@ -32,6 +36,10 @@ public:
     void pauseSession();      // stop the countdown (e.g. back to menu)
     void resumeSession();
     bool isSessionRunning() const;
+    void attachToRunningGame();   // after a language switch rebuilt this page
+    void openSortingChallenge();
+    SortingWidget* challengeWidget() const { return challengeSorter; }
+    QDialog* challengeDialog() const { return sortingDialog; }
 
 signals:
     void finished(bool won);
@@ -101,4 +109,7 @@ private:
     QListWidget* historyList;
 
     bool endReported = false;
+    QDialog* sortingDialog = nullptr;
+    SortingWidget* challengeSorter = nullptr;
+    QLabel* challengeResult = nullptr;
 };

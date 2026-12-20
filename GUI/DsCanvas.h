@@ -24,6 +24,8 @@
 #include "DataStructures/Queue.h"
 #include "DataStructures/Stack.h"
 
+#include "Tr.h"
+
 class QPainter;
 
 class DsCanvas : public QWidget {
@@ -40,7 +42,7 @@ protected:
     virtual QSize contentSize() const = 0;
     virtual void paintContent(QPainter& p) = 0;
     virtual bool isEmptyStructure() const = 0;
-    virtual QString emptyMessage() const { return tr("The structure is empty"); }
+    virtual QString emptyMessage() const { return T("canvas.001"); }
 
     static void drawNode(QPainter& p, const QRectF& r, const QString& text, NodeStyle style);
     static void drawArrow(QPainter& p, const QPointF& from, const QPointF& to, const QColor& color);
@@ -138,7 +140,7 @@ protected:
     QSize contentSize() const override;
     void paintContent(QPainter& p) override;
     bool isEmptyStructure() const override { return tree->isEmpty(); }
-    QString emptyMessage() const override { return tr("The tree is empty - insert a value"); }
+    QString emptyMessage() const override { return T("canvas.002"); }
 
 private:
     const ds::BinaryTree<int>* tree;
@@ -160,7 +162,7 @@ protected:
     QSize contentSize() const override;
     void paintContent(QPainter& p) override;
     bool isEmptyStructure() const override { return graph->isEmpty(); }
-    QString emptyMessage() const override { return tr("The graph is empty - add vertices"); }
+    QString emptyMessage() const override { return T("canvas.003"); }
 
 private:
     QPointF vertexPos(int index, int total) const;

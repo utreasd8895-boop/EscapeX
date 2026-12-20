@@ -5,7 +5,6 @@
 // ============================================================================
 
 #include <QApplication>
-#include <QFile>
 #include <QFont>
 #include <QIcon>
 
@@ -21,11 +20,8 @@ int main(int argc, char* argv[]) {
     font.setPointSize(10);
     QApplication::setFont(font);
 
-    QFile style(QStringLiteral(":/styles/dark.qss"));
-    if (style.open(QIODevice::ReadOnly | QIODevice::Text)) {
-        app.setStyleSheet(QString::fromUtf8(style.readAll()));
-    }
-
+    // The dark theme, the saved language (English / Arabic) and the
+    // right-to-left layout are applied by MainWindow.
     MainWindow window;
     window.show();
     return app.exec();

@@ -5,6 +5,7 @@
 #include <string>
 
 #include "../Game/GameManager.h"
+#include "../Localization/I18n.h"
 #include "TestFramework.h"
 
 using namespace game;
@@ -20,12 +21,22 @@ static bool anyContains(const std::vector<std::string>& v, const std::string& pa
     return false;
 }
 
+// Sorts the challenge records with a real algorithm and submits them.
+static ActionResult sortAndSubmit(GameManager& gm, sorting::Algorithm algo, sorting::Key key) {
+    std::vector<sorting::Record> recs = gm.getCorruptedRecords();
+    std::vector<sorting::Record> temp(recs.size());
+    sorting::NullSink sink;
+    sorting::sortRecords(algo, recs.data(), static_cast<int>(recs.size()), key, temp.data(), sink);
+    return gm.submitSortedRecords(recs, key, algo);
+}
+
 // Plays the whole intended route; returns the manager in the won state.
 static void playToVictory(GameManager& gm) {
     gm.inspectObject(11);
     CHECK(gm.solvePuzzle(PUZZLE_LAB, "48").success);
     CHECK(gm.collectFromObject(13).success);
     CHECK(gm.moveToRoom(ROOM_ARCHIVE).success);
+    CHECK(sortAndSubmit(gm, sorting::Algorithm::Merge, sorting::Key::Timestamp).success);
     CHECK(gm.solvePuzzle(PUZZLE_ARCHIVE, "  escape ").success);   // trimmed + case-insensitive
     CHECK(gm.collectFromObject(23).success);
     CHECK(gm.moveToRoom(ROOM_CONTROL).success);
@@ -96,13 +107,17 @@ static void testPuzzlesAndItems() {
 
     // Collect once only
     CHECK(gm.collectFromObject(13).success);
-    CHECK(contains(gm.getInventory(), ITEM_LAB_KEY));
+    CHECK(contains(gm.getInventory(), i18n::t(ITEM_LAB_KEY)));
     CHECK(!gm.collectFromObject(13).success);
     CHECK(gm.getInventory().size() == 1);
     CHECK(gm.isRoomUnlocked(ROOM_ARCHIVE));
     CHECK(!gm.collectFromObject(11).success);   // desk has no item
 
     CHECK(gm.moveToRoom(ROOM_ARCHIVE).success);
+    CHECK(!gm.isPuzzleUnlocked(PUZZLE_ARCHIVE));          // records not recovered yet
+    CHECK(!gm.solvePuzzle(PUZZLE_ARCHIVE, "ESCAPE").success);
+    CHECK(gm.puzzleLockReason(PUZZLE_ARCHIVE).find("Sorting") != std::string::npos);
+    CHECK(sortAndSubmit(gm, sorting::Algorithm::Quick, sorting::Key::Timestamp).success);
     CHECK(gm.isPuzzleUnlocked(PUZZLE_ARCHIVE));
     CHECK(!gm.solvePuzzle(PUZZLE_ARCHIVE, "SECRET").success);
     CHECK(gm.solvePuzzle(PUZZLE_ARCHIVE, "Escape").success);
@@ -128,6 +143,87 @@ static void testClues() {
     CHECK(gm.getClues().size() == 1);
     CHECK(!gm.inspectObject(21).success);        // object of another room
     CHECK(gm.getCurrentRoomObjects().size() == 4);
+}
+
+static void testSortingChallenge() {
+    testfw::section("Sorting challenge (Corrupted Records)");
+    GameManager gm;
+    gm.startGame();
+    // Not in the Archive yet
+    CHECK(!sortAndSubmit(gm, sorting::Algorithm::Bubble, sorting::Key::Timestamp).success);
+    gm.solvePuzzle(PUZZLE_LAB, "48");
+    gm.collectFromObject(13);
+    gm.moveToRoom(ROOM_ARCHIVE);
+
+    std::vector<sorting::Record> recs = gm.getCorruptedRecords();
+    CHECK(static_cast<int>(recs.size()) == RECORD_COUNT);
+    CHECK(!sorting::isSorted(recs.data(), RECORD_COUNT, sorting::Key::Timestamp));   // really shuffled
+
+    // Unsorted submission is rejected
+    ActionResult r = gm.submitSortedRecords(recs, sorting::Key::Timestamp, sorting::Algorithm::Bubble);
+    CHECK(!r.success);
+    CHECK(r.message.find("not in order") != std::string::npos);
+
+    // Tampered records are rejected
+    std::vector<sorting::Record> fake = recs;
+    fake[0].priority = 99;
+    CHECK(!gm.submitSortedRecords(fake, sorting::Key::Id, sorting::Algorithm::Bubble).success);
+
+    // Correctly sorted, but by the wrong property -> message still scrambled
+    r = sortAndSubmit(gm, sorting::Algorithm::Insertion, sorting::Key::Priority);
+    CHECK(!r.success);
+    CHECK(r.message.find("scrambled") != std::string::npos);
+    CHECK(!gm.isSortingChallengeSolved());
+    r = sortAndSubmit(gm, sorting::Algorithm::Bubble, sorting::Key::Id);
+    CHECK(!r.success);
+
+    // Every algorithm recovers the message when sorting by Timestamp
+    for (int a = 0; a < sorting::ALGORITHM_COUNT; ++a) {
+        GameManager g2;
+        g2.startGame();
+        g2.solvePuzzle(PUZZLE_LAB, "48");
+        g2.collectFromObject(13);
+        g2.moveToRoom(ROOM_ARCHIVE);
+        ActionResult ok = sortAndSubmit(g2, static_cast<sorting::Algorithm>(a), sorting::Key::Timestamp);
+        CHECK(ok.success);
+        CHECK(ok.message.find("SAFE=FTDBQF") != std::string::npos);
+        CHECK(g2.isSortingChallengeSolved());
+        CHECK(anyContains(g2.getClues(), "FTDBQF"));
+    }
+
+    // New records keep the hidden message (it is tied to the timestamps)
+    gm.regenerateCorruptedRecords(777u);
+    CHECK(sortAndSubmit(gm, sorting::Algorithm::Merge, sorting::Key::Timestamp).success);
+    CHECK(!sortAndSubmit(gm, sorting::Algorithm::Merge, sorting::Key::Timestamp).success);   // already done
+    CHECK(gm.getCurrentRoomObjects().size() == 4);
+}
+
+static void testLanguage() {
+    testfw::section("Localization");
+    GameManager gm;
+    gm.startGame();
+    i18n::setLanguage(i18n::Language::Arabic);
+    CHECK(i18n::isRightToLeft());
+    CHECK(gm.getCurrentRoom()->getName() == "معمل الأبحاث");
+    // history was logged in English but is shown in Arabic now
+    CHECK(anyContains(gm.getActivityHistory(), "بدأتي اللعبة"));
+    ActionResult r = gm.moveToRoom(ROOM_ARCHIVE);
+    CHECK(r.message.find("مقفول") != std::string::npos);
+    i18n::setLanguage(i18n::Language::English);
+    CHECK(gm.getCurrentRoom()->getName() == "Research Laboratory");
+    CHECK(anyContains(gm.getActivityHistory(), "Started the game."));
+    // Every dictionary row has both languages and a unique key
+    bool complete = true;
+    bool unique = true;
+    for (int i = 0; i < i18n::entryCount(); ++i) {
+        if (!*i18n::englishAt(i) || !*i18n::arabicAt(i)) complete = false;
+        for (int j = i + 1; j < i18n::entryCount(); ++j)
+            if (std::string(i18n::keyAt(i)) == i18n::keyAt(j)) unique = false;
+    }
+    CHECK(complete);
+    CHECK(unique);
+    CHECK(i18n::t("missing.key") == "missing.key");
+    CHECK(i18n::t("msg.noDoor", "A", "B") == "There is no direct door from the A to the B.");
 }
 
 static void testUndo() {
@@ -267,6 +363,8 @@ int main() {
     testLockedRoomsAndPuzzles();
     testPuzzlesAndItems();
     testClues();
+    testSortingChallenge();
+    testLanguage();
     testUndo();
     testHints();
     testVictoryAndGameOver();

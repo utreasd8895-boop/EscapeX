@@ -1,5 +1,7 @@
 #include "GameWindow.h"
 
+#include <QDateTime>
+#include <QDialog>
 #include <QFrame>
 #include <QGridLayout>
 #include <QHBoxLayout>
@@ -14,12 +16,12 @@
 #include <QVBoxLayout>
 
 #include "RoomScene.h"
+#include "SortingWidget.h"
+#include "Tr.h"
 
 using game::GameManager;
 
 namespace {
-QString qs(const std::string& s) { return QString::fromStdString(s); }
-
 QFrame* makePanel() {
     auto* f = new QFrame;
     f->setObjectName(QStringLiteral("panel"));
@@ -50,20 +52,19 @@ GameWindow::GameWindow(GameManager* manager, QWidget* parent) : QWidget(parent),
     connect(timer, &QTimer::timeout, this, &GameWindow::onTick);
 
     auto* root = new QVBoxLayout(this);
-    root->setContentsMargins(18, 14, 18, 18);
+    root->setContentsMargins(18, 10, 18, 18);
     root->setSpacing(12);
 
     // ---- top bar -------------------------------------------------------------
     auto* top = new QHBoxLayout;
-    auto* brand = new QLabel(QStringLiteral("<span style='color:#22d3ee;font-weight:800;font-size:20px;'>Escape"
-                                            "</span><span style='color:#a855f7;font-weight:800;font-size:20px;'>X</span>"
-                                            "<span style='color:#94a3b8;font-size:13px;'>&nbsp;&nbsp;The Mystery Laboratory</span>"));
-    top->addWidget(brand);
+    auto* subtitle = new QLabel(T("app.subtitle"));
+    subtitle->setObjectName(QStringLiteral("muted"));
+    top->addWidget(subtitle);
     top->addStretch();
-    auto* restartBtn = new QPushButton(tr("Restart"));
+    auto* restartBtn = new QPushButton(T("ui.restart"));
     restartBtn->setObjectName(QStringLiteral("danger"));
     restartBtn->setCursor(Qt::PointingHandCursor);
-    auto* menuBtn = new QPushButton(tr("Main Menu"));
+    auto* menuBtn = new QPushButton(T("ui.mainMenu"));
     menuBtn->setCursor(Qt::PointingHandCursor);
     top->addWidget(restartBtn);
     top->addWidget(menuBtn);
@@ -99,7 +100,7 @@ QWidget* GameWindow::buildLeftColumn() {
     v->setContentsMargins(14, 14, 14, 14);
     v->setSpacing(10);
 
-    v->addWidget(sectionLabel(tr("Current room")));
+    v->addWidget(sectionLabel(T("game.currentRoom")));
     roomTitle = new QLabel;
     roomTitle->setObjectName(QStringLiteral("roomTitle"));
     v->addWidget(roomTitle);
@@ -116,7 +117,7 @@ QWidget* GameWindow::buildLeftColumn() {
     v->addWidget(roomDescription);
 
     v->addSpacing(4);
-    v->addWidget(sectionLabel(tr("Interactive objects")));
+    v->addWidget(sectionLabel(T("game.objects")));
     objectsBox = new QWidget;
     objectsLayout = new QGridLayout(objectsBox);
     objectsLayout->setContentsMargins(0, 0, 0, 0);
@@ -125,7 +126,7 @@ QWidget* GameWindow::buildLeftColumn() {
     v->addWidget(objectsBox);
 
     v->addSpacing(4);
-    v->addWidget(sectionLabel(tr("Explore - doors")));
+    v->addWidget(sectionLabel(T("game.doors")));
     doorsBox = new QWidget;
     doorsLayout = new QVBoxLayout(doorsBox);
     doorsLayout->setContentsMargins(0, 0, 0, 0);
@@ -154,7 +155,7 @@ QWidget* GameWindow::buildCenterColumn() {
     v->setContentsMargins(16, 14, 16, 14);
     v->setSpacing(10);
 
-    v->addWidget(sectionLabel(tr("Current puzzle")));
+    v->addWidget(sectionLabel(T("game.currentPuzzle")));
     auto* titleRow = new QHBoxLayout;
     puzzleTitle = new QLabel;
     puzzleTitle->setObjectName(QStringLiteral("puzzleTitle"));
@@ -177,10 +178,11 @@ QWidget* GameWindow::buildCenterColumn() {
 
     auto* answerRow = new QHBoxLayout;
     answerEdit = new QLineEdit;
-    answerEdit->setPlaceholderText(tr("Type your answer..."));
+    answerEdit->setPlaceholderText(T("game.answerPlaceholder"));
     answerEdit->setMaxLength(32);
     answerEdit->setObjectName(QStringLiteral("answer"));
-    submitButton = new QPushButton(tr("Submit"));
+    answerEdit->setLayoutDirection(Qt::LeftToRight);     // answers are digits / Latin letters
+    submitButton = new QPushButton(T("game.submit"));
     submitButton->setObjectName(QStringLiteral("primary"));
     submitButton->setCursor(Qt::PointingHandCursor);
     answerRow->addWidget(answerEdit, 1);
@@ -194,7 +196,7 @@ QWidget* GameWindow::buildCenterColumn() {
     feedbackLabel->setMinimumHeight(22);
     v->addWidget(feedbackLabel);
 
-    v->addWidget(sectionLabel(tr("Observation / clue display")));
+    v->addWidget(sectionLabel(T("game.observation")));
     auto* obsCard = new QFrame;
     obsCard->setObjectName(QStringLiteral("card"));
     auto* oc = new QVBoxLayout(obsCard);
@@ -207,14 +209,14 @@ QWidget* GameWindow::buildCenterColumn() {
     oc->addWidget(observationLabel);
     v->addWidget(obsCard);
 
-    v->addWidget(sectionLabel(tr("Revealed hints")));
+    v->addWidget(sectionLabel(T("game.revealedHints")));
     revealedHintsList = new QListWidget;
     revealedHintsList->setWordWrap(true);
     revealedHintsList->setMinimumHeight(80);
     revealedHintsList->setMaximumHeight(120);
     v->addWidget(revealedHintsList);
 
-    v->addWidget(sectionLabel(tr("Puzzle progression (binary tree)")));
+    v->addWidget(sectionLabel(T("game.progression")));
     progressionLabel = new QLabel;
     progressionLabel->setWordWrap(true);
     progressionLabel->setTextFormat(Qt::RichText);
@@ -237,7 +239,7 @@ QWidget* GameWindow::buildRightColumn() {
     v->setContentsMargins(14, 14, 14, 14);
     v->setSpacing(8);
 
-    v->addWidget(sectionLabel(tr("Countdown")));
+    v->addWidget(sectionLabel(T("game.countdown")));
     timerLabel = new QLabel(QStringLiteral("10:00"));
     timerLabel->setObjectName(QStringLiteral("timer"));
     v->addWidget(timerLabel);
@@ -247,24 +249,25 @@ QWidget* GameWindow::buildRightColumn() {
     v->addWidget(timeBar);
     statsLabel = new QLabel;
     statsLabel->setObjectName(QStringLiteral("muted"));
+    statsLabel->setWordWrap(true);
     v->addWidget(statsLabel);
 
-    v->addWidget(sectionLabel(tr("Inventory")));
+    v->addWidget(sectionLabel(T("game.inventory")));
     inventoryList = new QListWidget;
     inventoryList->setFixedHeight(64);
     v->addWidget(inventoryList);
 
-    v->addWidget(sectionLabel(tr("Collected clues")));
+    v->addWidget(sectionLabel(T("game.clues")));
     cluesList = new QListWidget;
     cluesList->setWordWrap(true);
     cluesList->setMinimumHeight(90);
     cluesList->setMaximumHeight(130);
     v->addWidget(cluesList);
 
-    v->addWidget(sectionLabel(tr("Hint queue (FIFO)")));
+    v->addWidget(sectionLabel(T("game.hintQueue")));
     auto* hintRow = new QHBoxLayout;
-    hintButton = new QPushButton(tr("Request Hint"));
-    processHintButton = new QPushButton(tr("Process Next"));
+    hintButton = new QPushButton(T("game.requestHint"));
+    processHintButton = new QPushButton(T("game.processNext"));
     hintButton->setCursor(Qt::PointingHandCursor);
     processHintButton->setCursor(Qt::PointingHandCursor);
     hintRow->addWidget(hintButton);
@@ -276,9 +279,9 @@ QWidget* GameWindow::buildRightColumn() {
     connect(hintButton, &QPushButton::clicked, this, &GameWindow::onRequestHint);
     connect(processHintButton, &QPushButton::clicked, this, &GameWindow::onProcessHint);
 
-    v->addWidget(sectionLabel(tr("Undo (stack)")));
+    v->addWidget(sectionLabel(T("game.undoStack")));
     auto* undoRow = new QHBoxLayout;
-    undoButton = new QPushButton(tr("Undo"));
+    undoButton = new QPushButton(T("game.undo"));
     undoButton->setCursor(Qt::PointingHandCursor);
     undoLabel = new QLabel;
     undoLabel->setObjectName(QStringLiteral("muted"));
@@ -288,7 +291,7 @@ QWidget* GameWindow::buildRightColumn() {
     v->addLayout(undoRow);
     connect(undoButton, &QPushButton::clicked, this, &GameWindow::onUndo);
 
-    v->addWidget(sectionLabel(tr("Activity history (linked list)")));
+    v->addWidget(sectionLabel(T("game.history")));
     historyList = new QListWidget;
     historyList->setWordWrap(true);
     historyList->setMinimumHeight(130);
@@ -305,12 +308,16 @@ void GameWindow::beginSession() {
     endReported = false;
     answerEdit->clear();
     feedbackLabel->clear();
-    showObservation(tr("You wake up on the cold floor of a research laboratory. Red lights "
-                       "flash: LOCKDOWN. You have %1 minutes before the security system "
-                       "seals the building for good.\n\nStart by inspecting the objects around you.")
-                        .arg(gm->totalSeconds() / 60));
+    showObservation(T("game.intro", N(gm->totalSeconds() / 60)));
     refreshAll();
     timer->start();
+}
+
+void GameWindow::attachToRunningGame() {
+    endReported = !gm->isPlaying();
+    const game::Room* room = gm->getCurrentRoom();
+    if (room) showObservation(qs(room->getDescription()));
+    refreshAll();
 }
 
 void GameWindow::pauseSession() { timer->stop(); }
@@ -332,10 +339,83 @@ void GameWindow::checkEnd() {
     if (gm->hasWon() || gm->isGameOver()) {
         timer->stop();
         endReported = true;
+        if (sortingDialog) sortingDialog->close();
         refreshAll();
         const bool won = gm->hasWon();
         QTimer::singleShot(won ? 900 : 300, this, [this, won]() { emit finished(won); });
     }
+}
+
+// ============================================================================
+//  Sorting challenge dialog ("The Corrupted Records")
+// ============================================================================
+void GameWindow::openSortingChallenge() {
+    if (sortingDialog) {
+        sortingDialog->raise();
+        return;
+    }
+    auto* dlg = new QDialog(this);
+    dlg->setAttribute(Qt::WA_DeleteOnClose);
+    dlg->setWindowTitle(T("sort.challenge.title"));
+    dlg->setObjectName(QStringLiteral("page"));
+    dlg->resize(1280, 780);
+    auto* v = new QVBoxLayout(dlg);
+    v->setContentsMargins(20, 16, 20, 16);
+    v->setSpacing(10);
+
+    auto* title = new QLabel(T("sort.challenge.title"));
+    title->setObjectName(QStringLiteral("roomTitle"));
+    v->addWidget(title);
+    auto* story = new QLabel(T("sort.challenge.story"));
+    story->setWordWrap(true);
+    v->addWidget(story);
+    auto* why = new QLabel(T("sort.challenge.why"));
+    why->setWordWrap(true);
+    why->setTextFormat(Qt::RichText);
+    why->setObjectName(QStringLiteral("hintText"));
+    v->addWidget(why);
+
+    challengeSorter = new SortingWidget(SortingWidget::Mode::Challenge);
+    challengeSorter->setRecords(gm->getCorruptedRecords());
+    v->addWidget(challengeSorter, 1);
+
+    auto* bottom = new QHBoxLayout;
+    challengeResult = new QLabel(T("sort.challenge.goal"));
+    challengeResult->setWordWrap(true);
+    challengeResult->setObjectName(QStringLiteral("muted"));
+    auto* close = new QPushButton(T("ui.close"));
+    close->setCursor(Qt::PointingHandCursor);
+    bottom->addWidget(challengeResult, 1);
+    bottom->addWidget(close);
+    v->addLayout(bottom);
+
+    connect(close, &QPushButton::clicked, dlg, &QDialog::close);
+    connect(challengeSorter, &SortingWidget::generateRequested, this, [this]() {
+        gm->regenerateCorruptedRecords(static_cast<unsigned int>(QDateTime::currentMSecsSinceEpoch() & 0x7fffffff));
+        challengeSorter->setRecords(gm->getCorruptedRecords());
+        challengeResult->setText(T("sort.challenge.newRecords"));
+        challengeResult->setStyleSheet(QString());
+    });
+    connect(challengeSorter, &SortingWidget::sortingFinished, this,
+            [this](const std::vector<sorting::Record>& result, sorting::Key key, sorting::Algorithm algo) {
+                const game::ActionResult r = gm->submitSortedRecords(result, key, algo);
+                challengeResult->setText(qs(r.message));
+                challengeResult->setStyleSheet(r.success ? QStringLiteral("color:#34d399;font-weight:700;")
+                                                         : QStringLiteral("color:#fbbf24;font-weight:600;"));
+                if (r.success) {
+                    challengeSorter->setControlsEnabled(false);
+                    showResult(r);
+                    showObservation(qs(r.message));
+                }
+                refreshAll();
+            });
+    connect(dlg, &QObject::destroyed, this, [this]() {
+        sortingDialog = nullptr;
+        challengeSorter = nullptr;
+        challengeResult = nullptr;
+    });
+    sortingDialog = dlg;
+    dlg->show();
 }
 
 // ============================================================================
@@ -344,7 +424,7 @@ void GameWindow::checkEnd() {
 void GameWindow::onSubmitAnswer() {
     const int pid = gm->getCurrentPuzzleId();
     if (pid == 0) {
-        showResult({false, "There is no puzzle in this room."});
+        showResult({false, i18n::t("game.noPuzzleRoom")});
         return;
     }
     const game::ActionResult r = gm->solvePuzzle(pid, answerEdit->text().toStdString());
@@ -357,7 +437,7 @@ void GameWindow::onSubmitAnswer() {
 void GameWindow::onRequestHint() {
     const int pid = gm->getCurrentPuzzleId();
     if (pid == 0) {
-        showResult({false, "There is no puzzle here to request a hint for."});
+        showResult({false, i18n::t("msg.noPuzzleHere")});
         return;
     }
     showResult(gm->requestHint(pid));
@@ -401,9 +481,7 @@ void GameWindow::refreshRoom() {
     const game::Room* room = gm->getCurrentRoom();
     if (room == nullptr) return;
     roomTitle->setText(qs(room->getName()));
-    roomSubtitle->setText(tr("Room #%1  -  %2 of 4 rooms on the map")
-                              .arg(room->getId())
-                              .arg(gm->roomGraph().vertexCount()));
+    roomSubtitle->setText(T("game.roomSubtitle", N(room->getId()), N(gm->roomGraph().vertexCount())));
     scene->setRoom(room->getId());
     roomDescription->setText(qs(room->getDescription()));
 
@@ -412,12 +490,13 @@ void GameWindow::refreshRoom() {
     int row = 0;
     for (const game::ObjectView& o : gm->getCurrentRoomObjects()) {
         QString text = qs(o.name);
-        if (o.clueFound) text += QStringLiteral("   ✓ clue");
-        if (o.itemTaken) text += QStringLiteral("   ✓ empty");
+        if (o.clueFound) text += QStringLiteral("   \u2713 ") + T("game.tagClue");
+        if (o.itemTaken) text += QStringLiteral("   \u2713 ") + T("game.tagEmpty");
+        if (o.opensSortingChallenge && gm->isSortingChallengeSolved()) text += QStringLiteral("   \u2713 ") + T("game.tagRecovered");
         auto* inspect = new QPushButton(text);
         inspect->setObjectName(QStringLiteral("object"));
         inspect->setCursor(Qt::PointingHandCursor);
-        inspect->setToolTip(tr("Inspect the %1").arg(qs(o.name)));
+        inspect->setToolTip(T("game.inspectTip", qs(o.name)));
         const int id = o.id;
         connect(inspect, &QPushButton::clicked, this, [this, id]() {
             const game::ActionResult r = gm->inspectObject(id);
@@ -427,7 +506,7 @@ void GameWindow::refreshRoom() {
         });
         objectsLayout->addWidget(inspect, row, 0);
         if (o.itemAvailable) {
-            auto* take = new QPushButton(tr("Take %1").arg(qs(o.item)));
+            auto* take = new QPushButton(T("game.take", qs(o.item)));
             take->setObjectName(QStringLiteral("primary"));
             take->setCursor(Qt::PointingHandCursor);
             connect(take, &QPushButton::clicked, this, [this, id]() {
@@ -437,6 +516,13 @@ void GameWindow::refreshRoom() {
                 refreshAll();
             });
             objectsLayout->addWidget(take, row, 1);
+        }
+        if (o.opensSortingChallenge && !gm->isSortingChallengeSolved()) {
+            auto* open = new QPushButton(T("game.openSorting"));
+            open->setObjectName(QStringLiteral("primary"));
+            open->setCursor(Qt::PointingHandCursor);
+            connect(open, &QPushButton::clicked, this, &GameWindow::openSortingChallenge);
+            objectsLayout->addWidget(open, row, 1);
         }
         ++row;
     }
@@ -448,17 +534,14 @@ void GameWindow::refreshRoom() {
         const game::Room* target = gm->getRoom(id);
         if (target == nullptr) continue;
         const bool open = target->isUnlocked();
-        auto* btn = new QPushButton(open ? tr("Go to %1  →").arg(qs(target->getName()))
-                                         : tr("%1  [LOCKED]").arg(qs(target->getName())));
+        auto* btn = new QPushButton(open ? T("game.goTo", qs(target->getName()))
+                                         : T("game.lockedDoor", qs(target->getName())));
         btn->setObjectName(open ? QStringLiteral("door") : QStringLiteral("doorLocked"));
         btn->setCursor(Qt::PointingHandCursor);
         connect(btn, &QPushButton::clicked, this, [this, id]() {
             const game::ActionResult r = gm->moveToRoom(id);
             showResult(r);
-            if (r.success) {
-                const game::Room* now = gm->getCurrentRoom();
-                showObservation(tr("You step into the %1.").arg(qs(now->getName())));
-            }
+            if (r.success) showObservation(T("game.stepInto", qs(gm->getCurrentRoom()->getName())));
             refreshAll();
         });
         doorsLayout->addWidget(btn);
@@ -466,11 +549,12 @@ void GameWindow::refreshRoom() {
 
     // BFS route to the final room
     if (gm->getCurrentRoomId() == game::ROOM_CONTROL) {
-        routeLabel->setText(tr("You reached the Security Control Room. Enter the final code to escape!"));
+        routeLabel->setText(T("game.reachedControl"));
     } else {
         QStringList names;
         for (const std::string& n : gm->getRouteTo(game::ROOM_CONTROL)) names << qs(n);
-        routeLabel->setText(tr("Shortest route to the exit room (BFS):\n%1").arg(names.join(QStringLiteral("  →  "))));
+        const QString arrow = i18n::isRightToLeft() ? QStringLiteral("  \u2190  ") : QStringLiteral("  \u2192  ");
+        routeLabel->setText(T("game.route", names.join(arrow)));
     }
 }
 
@@ -482,26 +566,25 @@ void GameWindow::refreshPuzzle() {
     bool inputEnabled = false;
 
     if (p == nullptr) {
-        puzzleTitle->setText(tr("No puzzle in this room"));
-        puzzleDescription->setText(tr("This room has no lock to break. Search the objects for extra clues, "
-                                      "then head back through the doors."));
-        badgeText = tr("EXPLORE");
+        puzzleTitle->setText(T("game.noPuzzleTitle"));
+        puzzleDescription->setText(T("game.noPuzzleText"));
+        badgeText = T("game.badgeExplore");
         badgeStyle = QStringLiteral("#94a3b8");
     } else {
         puzzleTitle->setText(qs(p->getTitle()));
         puzzleDescription->setText(qs(p->getDescription()));
         if (p->isSolved()) {
-            badgeText = tr("SOLVED");
+            badgeText = T("game.badgeSolved");
             badgeStyle = QStringLiteral("#34d399");
         } else if (gm->isPuzzleUnlocked(pid)) {
-            badgeText = tr("AVAILABLE");
+            badgeText = T("game.badgeAvailable");
             badgeStyle = QStringLiteral("#22d3ee");
             inputEnabled = gm->isPlaying();
         } else {
-            badgeText = tr("LOCKED");
+            badgeText = T("game.badgeLocked");
             badgeStyle = QStringLiteral("#f87171");
             puzzleDescription->setText(qs(p->getDescription()) + QStringLiteral("\n\n") +
-                                       tr("Locked: %1").arg(qs(gm->puzzleLockReason(pid))));
+                                       T("msg.locked", qs(gm->puzzleLockReason(pid))));
         }
     }
     puzzleState->setText(badgeText);
@@ -515,13 +598,13 @@ void GameWindow::refreshPuzzle() {
     QStringList chips;
     for (int id : gm->puzzles().puzzleIdsInOrder()) {
         QString color = QStringLiteral("#f87171");
-        QString state = tr("locked");
+        QString state = T("game.stateLocked");
         if (gm->puzzles().isSolved(id)) {
             color = QStringLiteral("#34d399");
-            state = tr("solved");
+            state = T("game.stateSolved");
         } else if (gm->puzzles().isUnlocked(id)) {
             color = QStringLiteral("#22d3ee");
-            state = tr("unlocked");
+            state = T("game.stateUnlocked");
         }
         chips << QStringLiteral("<span style='color:%1;font-weight:700;'>%2</span> "
                                 "<span style='color:#94a3b8;'>(%3)</span>")
@@ -529,8 +612,7 @@ void GameWindow::refreshPuzzle() {
                      .arg(id)
                      .arg(state);
     }
-    progressionLabel->setText(tr("Root %1 &nbsp;&rarr;&nbsp; left %2 &nbsp;|&nbsp; right %3")
-                                  .arg(chips.value(0), chips.value(1), chips.value(2)));
+    progressionLabel->setText(T("game.treeLine", chips.value(0), chips.value(1), chips.value(2)));
 }
 
 void GameWindow::fillList(QListWidget* list, const std::vector<std::string>& items, const QString& emptyText,
@@ -548,11 +630,11 @@ void GameWindow::fillList(QListWidget* list, const std::vector<std::string>& ite
 }
 
 void GameWindow::refreshSidebar() {
-    fillList(inventoryList, gm->getInventory(), tr("Empty"));
-    fillList(cluesList, gm->getClues(), tr("No clues yet - inspect objects"));
-    fillList(pendingHintsList, gm->getPendingHints(), tr("No pending requests"));
-    fillList(revealedHintsList, gm->getRevealedHints(), tr("No hints revealed yet"));
-    fillList(historyList, gm->getActivityHistory(), tr("No activity"), true);
+    fillList(inventoryList, gm->getInventory(), T("game.empty"));
+    fillList(cluesList, gm->getClues(), T("game.noClues"));
+    fillList(pendingHintsList, gm->getPendingHints(), T("game.noPending"));
+    fillList(revealedHintsList, gm->getRevealedHints(), T("game.noRevealed"));
+    fillList(historyList, gm->getActivityHistory(), T("game.noActivity"), true);
 
     const int pid = gm->getCurrentPuzzleId();
     const game::Puzzle* p = pid ? gm->getPuzzle(pid) : nullptr;
@@ -560,15 +642,10 @@ void GameWindow::refreshSidebar() {
     hintButton->setEnabled(playing && p != nullptr && !p->isSolved());
     processHintButton->setEnabled(playing && gm->pendingHintCount() > 0);
     undoButton->setEnabled(playing && gm->canUndo());
-    undoLabel->setText(gm->canUndo() ? tr("Next: %1  (%2 on stack)")
-                                           .arg(qs(gm->nextUndoDescription()))
-                                           .arg(gm->undoDepth())
-                                     : tr("Nothing to undo"));
-    statsLabel->setText(tr("Puzzles %1/%2   •   Hints used %3   •   Wrong answers %4")
-                            .arg(gm->puzzlesSolved())
-                            .arg(gm->totalPuzzles())
-                            .arg(gm->hintsUsed())
-                            .arg(gm->wrongAnswers()));
+    undoLabel->setText(gm->canUndo() ? T("game.nextUndo", qs(gm->nextUndoDescription()), N(gm->undoDepth()))
+                                     : T("game.nothingUndo"));
+    statsLabel->setText(T("game.stats", N(gm->puzzlesSolved()) + QStringLiteral("/") + N(gm->totalPuzzles()),
+                          N(gm->hintsUsed()), N(gm->wrongAnswers())));
 }
 
 void GameWindow::refreshTimer() {

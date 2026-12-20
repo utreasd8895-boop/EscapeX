@@ -8,12 +8,14 @@
 #include <memory>
 
 #include "Game/GameManager.h"
+#include "Localization/I18n.h"
 
 class QLabel;
 class QPushButton;
 class QStackedWidget;
 class GameWindow;
 class VisualizerWindow;
+struct VisualizerModel;
 
 class MainWindow : public QMainWindow {
     Q_OBJECT
@@ -30,6 +32,9 @@ public:
     QWidget* instructionsPage() const { return instructions; }
     QWidget* resultPage() const { return result; }
 
+    // Switches English <-> Arabic: RTL layout, saved in QSettings, pages rebuilt.
+    void setLanguage(i18n::Language language);
+
 public slots:
     void startNewGame();
     void continueGame();
@@ -44,8 +49,17 @@ private:
     QWidget* buildMenu();
     QWidget* buildInstructions();
     QWidget* buildResult();
+    QWidget* buildHeader();
+    void buildPages();
+    void applyStyle();
+    void updateLanguageButtons();
 
     std::unique_ptr<game::GameManager> manager;
+    std::unique_ptr<VisualizerModel> labModel;
+    QWidget* header = nullptr;
+    QPushButton* englishButton = nullptr;
+    QPushButton* arabicButton = nullptr;
+    bool lastWon = false;
     QStackedWidget* stack = nullptr;
     QWidget* menu = nullptr;
     GameWindow* game = nullptr;

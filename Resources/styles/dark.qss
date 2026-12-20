@@ -312,3 +312,45 @@ QScrollBar::add-page, QScrollBar::sub-page {
     height: 0;
     background: none;
 }
+
+/* ---------- global header & language switcher ---------------------------- */
+QFrame#header {
+    background-color: #0b1224;
+    border-bottom: 1px solid #1e2a47;
+}
+
+QPushButton#langButton {
+    padding: 6px 14px;
+    border-radius: 8px;
+    min-width: 80px;
+    background-color: transparent;
+    color: #94a3b8;
+}
+
+QPushButton#langButton:checked {
+    background-color: #16213d;
+    border-color: #22d3ee;
+    color: #22d3ee;
+}
+
+QSlider::groove:horizontal {
+    height: 6px;
+    background: #1e2a47;
+    border-radius: 3px;
+}
+
+QSlider::sub-page:horizontal {
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #22d3ee, stop:1 #a855f7);
+    border-radius: 3px;
+}
+
+QSlider::handle:horizontal {
+    background: #e2e8f0;
+    width: 16px;
+    margin: -6px 0;
+    border-radius: 8px;
+}
+
+QDialog#page {
+    background-color: #070b16;
+}

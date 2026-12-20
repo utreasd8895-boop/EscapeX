@@ -5,11 +5,10 @@
 #include <QtMath>
 
 #include "Theme.h"
+#include "Tr.h"
 
 namespace {
 constexpr int kMargin = 36;
-
-QString qs(const std::string& s) { return QString::fromStdString(s); }
 
 QString elide(const QString& text, int maxChars) {
     return text.size() <= maxChars ? text : text.left(maxChars - 1) + QChar(0x2026);

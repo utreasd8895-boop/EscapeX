@@ -37,6 +37,13 @@ add_library(EscapeXCore STATIC
     Game/GameManager.cpp
     Game/PuzzleManager.h
     Game/PuzzleManager.cpp
+    Game/CorruptedRecords.h
+    Game/CorruptedRecords.cpp
+    Algorithms/Sorting.h
+    Localization/I18n.h
+    Localization/I18n.cpp
+    Localization/TranslationTable.h
+    Localization/Translations.cpp
 )
 target_include_directories(EscapeXCore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 
@@ -55,6 +62,9 @@ if(ESCAPEX_BUILD_GUI)
 
     set(ESCAPEX_GUI_SOURCES
         GUI/Theme.h
+        GUI/Tr.h
+        GUI/SortingWidget.h
+        GUI/SortingWidget.cpp
         GUI/DsCanvas.h
         GUI/DsCanvas.cpp
         GUI/RoomScene.h
@@ -93,4 +103,8 @@ if(ESCAPEX_BUILD_TESTS)
     add_executable(GameTests Tests/GameTests.cpp Tests/TestFramework.h)
     target_link_libraries(GameTests PRIVATE EscapeXCore)
     add_test(NAME GameTests COMMAND GameTests)
+
+    add_executable(SortingTests Tests/SortingTests.cpp Tests/TestFramework.h)
+    target_link_libraries(SortingTests PRIVATE EscapeXCore)
+    add_test(NAME SortingTests COMMAND SortingTests)
 endif()

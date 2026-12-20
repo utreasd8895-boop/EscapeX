@@ -1,21 +1,19 @@
 #include "GameManager.h"
 
+#include "../Localization/I18n.h"
+
 namespace game {
 
+using i18n::t;
+
 namespace {
-template <typename T>
-std::vector<T> toVector(const ds::LinkedList<T>& list) {
-    std::vector<T> out;                      // snapshot for the GUI only
-    out.reserve(list.size());
-    list.forEach([&out](const T& v) { out.push_back(v); });
-    return out;
-}
+std::string str(int v) { return std::to_string(v); }
 } // namespace
 
 GameManager::GameManager() { buildWorld(); }
 
 // ============================================================================
-//  World definition
+//  World definition (all texts are translation keys)
 // ============================================================================
 void GameManager::buildWorld() {
     rooms.clear();
@@ -23,80 +21,32 @@ void GameManager::buildWorld() {
     puzzleManager.loadDefaultPuzzles();
 
     // ---------------- Room 1: Research Laboratory ---------------------------
-    Room lab(ROOM_LAB, "Research Laboratory",
-             "Flickering lights hum above a cluttered research desk. A computer "
-             "terminal blinks with a LOCKDOWN warning, a drawer is sealed by a "
-             "digital lock, and a heavy door leads to the Archive.",
-             true);
-    lab.addObject({11, "Research Desk",
-                   "Papers are scattered everywhere. One page shows a copy of the "
-                   "whiteboard sequence.",
-                   "Whiteboard sequence: 3, 6, 12, 24, ?  - the missing number opens the drawer.",
-                   0, ""});
-    lab.addObject({12, "Computer Terminal",
-                   "SECURITY LOG: 'Dr. Vega locked the key in her drawer. The code is "
-                   "the next number of her doubling sequence.'",
-                   "Terminal log: the drawer code is the next number of a doubling sequence.",
-                   0, ""});
-    lab.addObject({13, "Locked Drawer",
-                   "A small drawer with a digital lock. Something metallic rattles inside.",
-                   "", PUZZLE_LAB, ITEM_LAB_KEY});
-    lab.addObject({14, "Exit Door",
-                   "A reinforced door labelled ARCHIVE. The card reader is off, but "
-                   "the old key lock still works - you need the Laboratory Key.",
-                   "", 0, ""});
+    Room lab(ROOM_LAB, "room.lab.name", "room.lab.desc", true);
+    lab.addObject({11, "obj.desk.name", "obj.desk.desc", "clue.desk", 0, "", false});
+    lab.addObject({12, "obj.terminal.name", "obj.terminal.desc", "clue.terminal", 0, "", false});
+    lab.addObject({13, "obj.drawer.name", "obj.drawer.desc", "", PUZZLE_LAB, ITEM_LAB_KEY, false});
+    lab.addObject({14, "obj.labdoor.name", "obj.labdoor.desc", "", 0, "", false});
     rooms.insert(ROOM_LAB, std::move(lab));
 
     // ---------------- Room 2: The Archive -----------------------------------
-    Room archive(ROOM_ARCHIVE, "Archive",
-                 "Tall bookshelves full of dusty records. Classified files lie on a "
-                 "reading table next to a locked steel safe.",
-                 false);
-    archive.addObject({21, "Bookshelves",
-                       "Between two books you find a bookmark with handwritten notes.",
-                       "Bookmark: 'To read the safe, shift every letter ONE step back in the alphabet.'",
-                       0, ""});
-    archive.addObject({22, "Classified Files",
-                       "A folder stamped TOP SECRET. A sticky note repeats the word "
-                       "shown on the safe.",
-                       "Classified file: the safe word is encrypted as FTDBQF.",
-                       0, ""});
-    archive.addObject({23, "Locked Safe",
-                       "A steel safe with a letter keypad. The display reads: FTDBQF",
-                       "", PUZZLE_ARCHIVE, ITEM_ACCESS_CARD});
+    Room archive(ROOM_ARCHIVE, "room.archive.name", "room.archive.desc", false);
+    archive.addObject({21, "obj.shelves.name", "obj.shelves.desc", "clue.bookmark", 0, "", false});
+    archive.addObject({22, "obj.files.name", "obj.files.desc", "clue.files", 0, "", false});
+    archive.addObject({OBJECT_CORRUPTED_RECORDS, "obj.records.name", "obj.records.desc", "", 0, "", true});
+    archive.addObject({23, "obj.safe.name", "obj.safe.desc", "", PUZZLE_ARCHIVE, ITEM_ACCESS_CARD, false});
     rooms.insert(ROOM_ARCHIVE, std::move(archive));
 
     // ---------------- Room 3: Security Control Room -------------------------
-    Room control(ROOM_CONTROL, "Security Control Room",
-                 "A wall of monitors watches every room. A security control panel "
-                 "glows next to the numerical keypad of the final exit.",
-                 false);
-    control.addObject({31, "Computer Monitors",
-                       "One monitor shows the emergency override instructions.",
-                       "Monitor: FINAL CODE = [Laboratory drawer code] followed by "
-                       "[number of letters in the Archive password].",
-                       0, ""});
-    control.addObject({32, "Security Control Panel",
-                       "Status: Laboratory OPEN, Archive OPEN, Control Room OPEN, "
-                       "Main Exit LOCKED. Awaiting final security code.",
-                       "", 0, ""});
-    control.addObject({33, "Numerical Keypad",
-                       "A keypad next to the final exit. Use the puzzle panel to enter the code.",
-                       "", 0, ""});
+    Room control(ROOM_CONTROL, "room.control.name", "room.control.desc", false);
+    control.addObject({31, "obj.monitors.name", "obj.monitors.desc", "clue.monitor", 0, "", false});
+    control.addObject({32, "obj.panel.name", "obj.panel.desc", "", 0, "", false});
+    control.addObject({33, "obj.keypad.name", "obj.keypad.desc", "", 0, "", false});
     rooms.insert(ROOM_CONTROL, std::move(control));
 
     // ---------------- Optional room: Storage ---------------------------------
-    Room storage(ROOM_STORAGE, "Storage Room",
-                 "A narrow storage room with supply boxes and an old locker. It "
-                 "connects the Laboratory with the Control Room corridor.",
-                 true);
-    storage.addObject({41, "Supply Boxes",
-                       "Under a box you find a sticky note from the security team.",
-                       "Sticky note: 'The final security code has exactly 3 digits.'",
-                       0, ""});
-    storage.addObject({42, "Old Locker",
-                       "Empty lab coats and a broken flashlight. Nothing useful.",
-                       "", 0, ""});
+    Room storage(ROOM_STORAGE, "room.storage.name", "room.storage.desc", true);
+    storage.addObject({41, "obj.boxes.name", "obj.boxes.desc", "clue.storage", 0, "", false});
+    storage.addObject({42, "obj.locker.name", "obj.locker.desc", "", 0, "", false});
     rooms.insert(ROOM_STORAGE, std::move(storage));
 
     // ---------------- Physical map (Graph) ----------------------------------
@@ -125,10 +75,12 @@ void GameManager::startGame(const std::string& playerName) {
     remaining = GAME_DURATION_SECONDS;
     hintsUsedCount = 0;
     wrongAnswerCount = 0;
+    sortingSolved = false;
+    generateRecords(records, RECORD_COUNT, 20261220u, RECORDS_MESSAGE);
     player.reset(playerName.empty() ? "Agent" : playerName, ROOM_LAB);
 
-    log("Started the game.");
-    log("Woke up in the Research Laboratory.");
+    log("log.started");
+    log("log.wokeUp");
 }
 
 void GameManager::restartGame() { startGame(player.getName()); }
@@ -138,7 +90,7 @@ void GameManager::tick() {
     if (remaining > 0) --remaining;
     if (remaining == 0) {
         player.setStatus(GameStatus::Lost);
-        log("Time is up! The security system sealed the laboratory.");
+        log("log.timeUp");
     }
 }
 
@@ -153,29 +105,28 @@ ActionResult GameManager::moveToRoom(int roomId) {
     if (!isPlaying()) return notPlaying();
     const int from = player.getCurrentRoom();
     const Room* target = rooms.search(roomId);
-    if (target == nullptr) return {false, "That room does not exist."};
-    if (roomId == from) return {false, "You are already in the " + target->getName() + "."};
+    if (target == nullptr) return {false, t("msg.noRoom")};
+    if (roomId == from) return {false, t("msg.alreadyInRoom", target->getName())};
     if (!roomMap.isConnected(from, roomId)) {
-        return {false, "There is no direct door from the " + roomName(from) + " to the " +
-                           target->getName() + "."};
+        return {false, t("msg.noDoor", roomName(from), target->getName())};
     }
     if (!target->isUnlocked()) {
-        std::string need = roomId == ROOM_ARCHIVE ? std::string(" You need the ") + ITEM_LAB_KEY + "."
-                         : roomId == ROOM_CONTROL ? std::string(" You need the ") + ITEM_ACCESS_CARD + "."
-                                                  : std::string();
-        return {false, "The door to the " + target->getName() + " is locked." + need};
+        if (roomId == ROOM_ARCHIVE) return {false, t("msg.doorLockedNeed", target->getName(), t(ITEM_LAB_KEY))};
+        if (roomId == ROOM_CONTROL) return {false, t("msg.doorLockedNeed", target->getName(), t(ITEM_ACCESS_CARD))};
+        return {false, t("msg.doorLocked", target->getName())};
     }
 
     Action a;
     a.type = ActionType::Move;
     a.previousRoom = from;
     a.objectId = roomId;
-    a.description = "Move to " + target->getName();
+    a.descriptionKey = "undo.move";
+    a.argumentKey = target->getNameKey();
     undoStack.push(a);
 
     player.setCurrentRoom(roomId);
-    log("Entered the " + target->getName() + ".");
-    return {true, "You entered the " + target->getName() + "."};
+    log("log.entered", target->getNameKey(), true);
+    return {true, t("msg.entered", target->getName())};
 }
 
 const Room* GameManager::getCurrentRoom() const { return rooms.search(player.getCurrentRoom()); }
@@ -214,34 +165,39 @@ ActionResult GameManager::inspectObject(int objectId) {
     if (!isPlaying()) return notPlaying();
     const Room* room = getCurrentRoom();
     const RoomObject* obj = room ? room->findObject(objectId) : nullptr;
-    if (obj == nullptr) return {false, "There is no such object here."};
+    if (obj == nullptr) return {false, t("msg.noObject")};
 
-    std::string message = obj->name + ": " + obj->description;
-    if (!obj->clue.empty()) {
-        if (player.addClue(obj->clue)) {
+    std::string message = obj->name() + ": " + obj->description();
+    if (!obj->clueKey.empty()) {
+        if (player.addClue(obj->clueKey)) {
             Action a;
             a.type = ActionType::DiscoverClue;
             a.objectId = objectId;
-            a.data = obj->clue;
-            a.description = "Discover clue at " + obj->name;
+            a.data = obj->clueKey;
+            a.descriptionKey = "undo.clue";
+            a.argumentKey = obj->nameKey;
             undoStack.push(a);
-            log("Found a clue at the " + obj->name + ".");
-            message += "\n\nNew clue added to your notebook.";
+            log("log.foundClue", obj->nameKey, true);
+            message += "\n\n" + t("msg.newClue");
         } else {
-            message += "\n\n(You already noted this clue.)";
+            message += "\n\n" + t("msg.clueKnown");
         }
     } else {
-        log("Inspected the " + obj->name + ".");
+        log("log.inspected", obj->nameKey, true);
     }
 
-    if (!obj->item.empty()) {
-        if (player.hasItem(obj->item)) {
-            message += "\n\nIt is empty now - you already took the " + obj->item + ".";
+    if (obj->opensSortingChallenge) {
+        message += "\n\n" + t(sortingSolved ? "msg.sort.alreadyDone" : "msg.sort.open");
+    }
+
+    if (!obj->itemKey.empty()) {
+        const std::string item = t(obj->itemKey);
+        if (player.hasItem(obj->itemKey)) {
+            message += "\n\n" + t("msg.itemTaken", item);
         } else if (puzzleManager.isSolved(obj->requiredPuzzle)) {
-            message += "\n\nIt is open! You can take the " + obj->item + ".";
+            message += "\n\n" + t("msg.itemOpen", item);
         } else {
-            message += "\n\nIt is locked. Solve Puzzle " + std::to_string(obj->requiredPuzzle) +
-                       " to open it.";
+            message += "\n\n" + t("msg.itemLocked", str(obj->requiredPuzzle));
         }
     }
     return {true, message};
@@ -251,31 +207,31 @@ ActionResult GameManager::collectFromObject(int objectId) {
     if (!isPlaying()) return notPlaying();
     const Room* room = getCurrentRoom();
     const RoomObject* obj = room ? room->findObject(objectId) : nullptr;
-    if (obj == nullptr) return {false, "There is no such object here."};
-    if (obj->item.empty()) return {false, "There is nothing to collect from the " + obj->name + "."};
+    if (obj == nullptr) return {false, t("msg.noObject")};
+    if (obj->itemKey.empty()) return {false, t("msg.nothingToCollect", obj->name())};
     if (!puzzleManager.isSolved(obj->requiredPuzzle)) {
-        return {false, "The " + obj->name + " is still locked. Solve Puzzle " +
-                           std::to_string(obj->requiredPuzzle) + " first."};
+        return {false, t("msg.stillLocked", obj->name(), str(obj->requiredPuzzle))};
     }
-    if (!player.collectItem(obj->item)) {
-        return {false, "You already have the " + obj->item + "."};
+    if (!player.collectItem(obj->itemKey)) {
+        return {false, t("msg.alreadyHave", t(obj->itemKey))};
     }
 
     Action a;
     a.type = ActionType::CollectItem;
     a.objectId = objectId;
-    a.data = obj->item;
-    a.description = "Collect " + obj->item;
+    a.data = obj->itemKey;
+    a.descriptionKey = "undo.collect";
+    a.argumentKey = obj->itemKey;
     undoStack.push(a);
-    log("Collected the " + obj->item + ".");
+    log("log.collected", obj->itemKey, true);
 
-    std::string message = "You collected the " + obj->item + ".";
-    const int unlockId = roomUnlockedBy(obj->item);
+    std::string message = t("msg.collected", t(obj->itemKey));
+    const int unlockId = roomUnlockedBy(obj->itemKey);
     if (Room* r = roomById(unlockId)) {
         if (!r->isUnlocked()) {
             r->unlock();
-            log("Unlocked the door to the " + r->getName() + ".");
-            message += " The door to the " + r->getName() + " is now unlocked!";
+            log("log.unlocked", r->getNameKey(), true);
+            message += " " + t("msg.unlockedDoor", r->getName());
         }
     }
     return {true, message};
@@ -288,13 +244,14 @@ std::vector<ObjectView> GameManager::getCurrentRoomObjects() const {
     room->getObjects().forEach([&](const RoomObject& o) {
         ObjectView v;
         v.id = o.id;
-        v.name = o.name;
-        v.hasClue = !o.clue.empty();
-        v.clueFound = v.hasClue && player.hasClue(o.clue);
-        v.hasItem = !o.item.empty();
-        v.item = o.item;
-        v.itemTaken = v.hasItem && player.hasItem(o.item);
+        v.name = o.name();
+        v.hasClue = !o.clueKey.empty();
+        v.clueFound = v.hasClue && player.hasClue(o.clueKey);
+        v.hasItem = !o.itemKey.empty();
+        v.item = o.itemKey.empty() ? std::string() : t(o.itemKey);
+        v.itemTaken = v.hasItem && player.hasItem(o.itemKey);
         v.itemAvailable = v.hasItem && !v.itemTaken && puzzleManager.isSolved(o.requiredPuzzle);
+        v.opensSortingChallenge = o.opensSortingChallenge;
         views.push_back(v);
     });
     return views;
@@ -307,6 +264,47 @@ int GameManager::roomUnlockedBy(const std::string& item) {
 }
 
 // ============================================================================
+//  Sorting challenge
+// ============================================================================
+std::vector<sorting::Record> GameManager::getCorruptedRecords() const {
+    return std::vector<sorting::Record>(records, records + RECORD_COUNT);
+}
+
+void GameManager::regenerateCorruptedRecords(unsigned int seed) {
+    if (sortingSolved) return;
+    generateRecords(records, RECORD_COUNT, seed, RECORDS_MESSAGE);
+}
+
+ActionResult GameManager::submitSortedRecords(const std::vector<sorting::Record>& result, sorting::Key key,
+                                              sorting::Algorithm algorithm) {
+    if (!isPlaying()) return notPlaying();
+    if (player.getCurrentRoom() != ROOM_ARCHIVE) return {false, t("msg.sort.wrongRoom")};
+    if (sortingSolved) return {false, t("msg.sort.alreadyDone")};
+    const int n = static_cast<int>(result.size());
+    if (n != RECORD_COUNT || !sameRecords(records, result.data(), n)) {
+        return {false, t("msg.sort.invalid")};
+    }
+    const std::string keyName = t(key == sorting::Key::Id ? "key.id" : key == sorting::Key::Priority ? "key.priority" : "key.timestamp");
+    const char* algoKeys[] = {"algo.bubble", "algo.insertion", "algo.merge", "algo.quick"};
+    if (!sorting::isSorted(result.data(), n, key)) {
+        return {false, t("msg.sort.notSorted", keyName)};
+    }
+    log("log.sort.attempt", keyName + " / " + t(algoKeys[static_cast<int>(algorithm)]));
+
+    const std::string fragments = readFragments(result.data(), n);
+    if (key != sorting::Key::Timestamp) {
+        return {false, t("msg.sort.wrongKey", keyName, fragments)};
+    }
+
+    // Correct property -> the access code appears.
+    for (int i = 0; i < n; ++i) records[i] = result[i];
+    sortingSolved = true;
+    player.addClue("clue.records");
+    log("log.sort.done");
+    return {true, t("msg.sort.success", fragments)};
+}
+
+// ============================================================================
 //  Puzzles
 // ============================================================================
 int GameManager::getCurrentPuzzleId() const { return puzzleManager.puzzleForRoom(player.getCurrentRoom()); }
@@ -315,57 +313,59 @@ const Puzzle* GameManager::getPuzzle(int puzzleId) const { return puzzleManager.
 
 bool GameManager::isPuzzleUnlocked(int puzzleId) const {
     const Puzzle* p = puzzleManager.getPuzzle(puzzleId);
-    return p != nullptr && puzzleManager.isUnlocked(puzzleId) &&
-           p->getRoomId() == player.getCurrentRoom();
+    if (p == nullptr || !puzzleManager.isUnlocked(puzzleId) || p->getRoomId() != player.getCurrentRoom()) {
+        return false;
+    }
+    // The Archive cipher can only be read after the records are recovered.
+    if (puzzleId == PUZZLE_ARCHIVE && !sortingSolved) return false;
+    return true;
 }
 
 std::string GameManager::puzzleLockReason(int puzzleId) const {
     const Puzzle* p = puzzleManager.getPuzzle(puzzleId);
-    if (p == nullptr) return "Unknown puzzle.";
+    if (p == nullptr) return t("lock.unknown");
     const std::string prereq = puzzleManager.prerequisiteText(puzzleId);
     if (!prereq.empty()) return prereq;
     if (p->getRoomId() != player.getCurrentRoom()) {
-        return "This puzzle is in the " + roomName(p->getRoomId()) + ".";
+        return t("lock.inRoom", roomName(p->getRoomId()));
     }
+    if (puzzleId == PUZZLE_ARCHIVE && !sortingSolved) return t("lock.records");
     return std::string();
 }
 
 ActionResult GameManager::solvePuzzle(int puzzleId, const std::string& answer) {
     if (!isPlaying()) return notPlaying();
     Puzzle* p = puzzleManager.getPuzzle(puzzleId);
-    if (p == nullptr) return {false, "Puzzle " + std::to_string(puzzleId) + " does not exist."};
-    if (p->isSolved()) return {false, p->getTitle() + " is already solved."};
-    if (!isPuzzleUnlocked(puzzleId)) return {false, "Locked: " + puzzleLockReason(puzzleId)};
-    if (Puzzle::normalize(answer).empty()) return {false, "Type an answer first."};
+    if (p == nullptr) return {false, t("msg.noPuzzle", str(puzzleId))};
+    if (p->isSolved()) return {false, t("msg.puzzleSolvedAlready", p->getTitle())};
+    if (!isPuzzleUnlocked(puzzleId)) return {false, t("msg.locked", puzzleLockReason(puzzleId))};
+    if (Puzzle::normalize(answer).empty()) return {false, t("msg.typeAnswer")};
 
     if (!p->checkAnswer(answer)) {
         ++wrongAnswerCount;
-        log("Wrong answer for Puzzle " + std::to_string(puzzleId) + ".");
-        std::string feedback = "Incorrect answer.";
+        log("log.wrong", str(puzzleId));
+        std::string feedback = t("fb.incorrect");
         if (p->isNumeric() && !Puzzle::isAllDigits(answer)) {
-            feedback += " This lock only accepts digits.";
+            feedback += " " + t("fb.digits");
         } else if (Puzzle::normalize(answer).size() != p->answerLength()) {
-            feedback += " The answer should have " + std::to_string(p->answerLength()) +
-                        (p->isNumeric() ? " digits." : " letters.");
+            feedback += " " + t(p->isNumeric() ? "fb.lengthDigits" : "fb.lengthLetters", str(static_cast<int>(p->answerLength())));
         } else {
-            feedback += " You are close - re-read your clues.";
+            feedback += " " + t("fb.close");
         }
-        feedback += " Need help? Request a hint.";
+        feedback += " " + t("fb.needHelp");
         return {false, feedback};
     }
 
     puzzleManager.markSolved(puzzleId);
-    log("Solved Puzzle " + std::to_string(puzzleId) + ".");
+    log("log.solved", str(puzzleId));
 
     if (puzzleId == PUZZLE_FINAL) {
         player.setStatus(GameStatus::Won);   // stops the countdown
-        log("Entered the final security code. The exit opened - ESCAPED!");
-        return {true, "ACCESS GRANTED. The final exit slides open - you escaped!"};
+        log("log.escaped");
+        return {true, t("msg.escaped")};
     }
-    std::string msg = "Correct! " + p->getTitle() + " solved.";
-    if (!p->getRewardItem().empty()) {
-        msg += " Something unlocked - take the " + p->getRewardItem() + " from the room.";
-    }
+    std::string msg = t("msg.correct", p->getTitle());
+    if (!p->getRewardItem().empty()) msg += " " + t("msg.reward", t(p->getRewardItem()));
     return {true, msg};
 }
 
@@ -375,103 +375,131 @@ ActionResult GameManager::solvePuzzle(int puzzleId, const std::string& answer) {
 ActionResult GameManager::requestHint(int puzzleId) {
     if (!isPlaying()) return notPlaying();
     const Puzzle* p = puzzleManager.getPuzzle(puzzleId);
-    if (p == nullptr) return {false, "There is no puzzle to request a hint for here."};
-    if (p->isSolved()) return {false, p->getTitle() + " is already solved."};
+    if (p == nullptr) return {false, t("msg.noPuzzleHere")};
+    if (p->isSolved()) return {false, t("msg.puzzleSolvedAlready", p->getTitle())};
 
     bool alreadyQueued = false;
     hintQueue.forEach([&](const HintRequest& r) {
         if (r.puzzleId == puzzleId) alreadyQueued = true;
     });
-    if (alreadyQueued) return {false, "A hint for Puzzle " + std::to_string(puzzleId) + " is already waiting in the queue."};
+    if (alreadyQueued) return {false, t("msg.hintQueued", str(puzzleId))};
 
-    hintQueue.enqueue({puzzleId, "Hint for " + p->getTitle()});
-    log("Requested a hint for Puzzle " + std::to_string(puzzleId) + ".");
-    return {true, "Hint request added to the queue (position " + std::to_string(hintQueue.size()) + ")."};
+    hintQueue.enqueue({puzzleId});
+    log("log.hintRequested", str(puzzleId));
+    return {true, t("msg.hintAdded", str(static_cast<int>(hintQueue.size())))};
 }
 
 ActionResult GameManager::processNextHint() {
     if (!isPlaying()) return notPlaying();
-    if (hintQueue.isEmpty()) return {false, "No hint requests are waiting."};
+    if (hintQueue.isEmpty()) return {false, t("msg.noHints")};
     const HintRequest request = hintQueue.dequeue();   // FIFO
     const Puzzle* p = puzzleManager.getPuzzle(request.puzzleId);
     if (p == nullptr || p->isSolved()) {
-        return {true, "Skipped a request for an already solved puzzle."};
+        return {true, t("msg.hintSkipped")};
     }
-    const std::string text = "[" + std::to_string(p->getId()) + "] " + p->getHint();
-    revealedHints.insertAtEnd(text);
+    revealedHints.insertAtEnd(p->getId());
     ++hintsUsedCount;
-    log("Revealed a hint for Puzzle " + std::to_string(p->getId()) + ".");
-    return {true, "HINT - " + p->getTitle() + ":\n" + p->getHint()};
+    log("log.hintRevealed", str(p->getId()));
+    return {true, t("msg.hint", p->getTitle(), p->getHint())};
 }
 
 std::vector<std::string> GameManager::getPendingHints() const {
     std::vector<std::string> out;
-    hintQueue.forEach([&out](const HintRequest& r) { out.push_back(r.description); });
+    hintQueue.forEach([&](const HintRequest& r) {
+        const Puzzle* p = puzzleManager.getPuzzle(r.puzzleId);
+        out.push_back(t("hint.request", p ? p->getTitle() : str(r.puzzleId)));
+    });
     return out;
 }
 
-std::vector<std::string> GameManager::getRevealedHints() const { return toVector(revealedHints); }
+std::vector<std::string> GameManager::getRevealedHints() const {
+    std::vector<std::string> out;
+    revealedHints.forEach([&](int id) {
+        const Puzzle* p = puzzleManager.getPuzzle(id);
+        if (p) out.push_back("[" + str(id) + "] " + p->getHint());
+    });
+    return out;
+}
 
 // ============================================================================
 //  Undo (Stack, LIFO)
 // ============================================================================
 ActionResult GameManager::undoLastAction() {
     if (!isPlaying()) return notPlaying();
-    if (undoStack.isEmpty()) return {false, "Nothing to undo."};
+    if (undoStack.isEmpty()) return {false, t("msg.nothingUndo")};
     const Action a = undoStack.pop();
 
     switch (a.type) {
-    case ActionType::Move:
+    case ActionType::Move: {
         player.setCurrentRoom(a.previousRoom);
-        log("Undo: returned to the " + roomName(a.previousRoom) + ".");
-        return {true, "Undo: you are back in the " + roomName(a.previousRoom) + "."};
-
+        const Room* r = rooms.search(a.previousRoom);
+        log("log.undoMove", r ? r->getNameKey() : std::string(), true);
+        return {true, t("msg.undoMove", roomName(a.previousRoom))};
+    }
     case ActionType::CollectItem: {
         player.removeItem(a.data);
-        std::string msg = "Undo: the " + a.data + " was put back.";
+        std::string msg = t("msg.undoItem", t(a.data));
         if (Room* r = roomById(roomUnlockedBy(a.data))) {
             // LIFO order guarantees the player is not inside that room now.
             if (r->isUnlocked() && r->getId() != player.getCurrentRoom()) {
                 r->lock();
-                msg += " The door to the " + r->getName() + " locked again.";
+                msg += " " + t("msg.undoRelock", r->getName());
             }
         }
-        log("Undo: returned the " + a.data + ".");
+        log("log.undoItem", a.data, true);
         return {true, msg};
     }
-
     case ActionType::DiscoverClue:
         player.removeClue(a.data);
-        log("Undo: removed a clue from the notebook.");
-        return {true, "Undo: the last discovered clue was removed from your notebook."};
+        log("log.undoClue");
+        return {true, t("msg.undoClue")};
     }
-    return {false, "Unsupported action."};
+    return {false, t("msg.unsupported")};
 }
 
 std::string GameManager::nextUndoDescription() const {
-    return undoStack.isEmpty() ? std::string() : undoStack.peek().description;
+    if (undoStack.isEmpty()) return std::string();
+    const Action& a = undoStack.peek();
+    return t(a.descriptionKey, t(a.argumentKey));
 }
 
 // ============================================================================
-//  Snapshots & helpers
+//  Snapshots & helpers (rendered in the CURRENT language every time)
 // ============================================================================
-std::vector<std::string> GameManager::getInventory() const { return toVector(player.getInventory()); }
-std::vector<std::string> GameManager::getClues() const { return toVector(player.getClues()); }
-std::vector<std::string> GameManager::getActivityHistory() const { return toVector(history); }
+std::vector<std::string> GameManager::getInventory() const {
+    std::vector<std::string> out;
+    player.getInventory().forEach([&](const std::string& key) { out.push_back(t(key)); });
+    return out;
+}
 
-void GameManager::log(const std::string& text) {
-    history.insertAtEnd("[" + formatTime(elapsedSeconds()) + "] " + text);
+std::vector<std::string> GameManager::getClues() const {
+    std::vector<std::string> out;
+    player.getClues().forEach([&](const std::string& key) { out.push_back(t(key)); });
+    return out;
+}
+
+std::vector<std::string> GameManager::getActivityHistory() const {
+    std::vector<std::string> out;
+    history.forEach([&](const LogEntry& e) {
+        const std::string arg = e.argumentIsKey ? t(e.argument) : e.argument;
+        out.push_back("[" + formatTime(e.elapsed) + "] " + t(e.key, arg));
+    });
+    return out;
+}
+
+void GameManager::log(const std::string& key, const std::string& argument, bool argumentIsKey) {
+    history.insertAtEnd({elapsedSeconds(), key, argument, argumentIsKey});
 }
 
 ActionResult GameManager::notPlaying() const {
-    if (hasWon()) return {false, "You already escaped! Start a new game to play again."};
-    if (isGameOver()) return {false, "Game over - the time ran out. Restart to try again."};
-    return {false, "The game has not started yet."};
+    if (hasWon()) return {false, t("msg.alreadyWon")};
+    if (isGameOver()) return {false, t("msg.gameOverNoAction")};
+    return {false, t("msg.notStarted")};
 }
 
 std::string GameManager::roomName(int roomId) const {
     const Room* r = rooms.search(roomId);
-    return r ? r->getName() : std::string("Unknown room");
+    return r ? r->getName() : t("msg.noRoom");
 }
 
 std::string GameManager::formatTime(int seconds) {

@@ -1,40 +1,44 @@
 #pragma once
 // ============================================================================
-//  Puzzle.h - one puzzle record (stored in the HashTable by its ID)
+//  Puzzle.h - one puzzle record (stored in the HashTable by its ID).
+//  Title, description and hint are translation keys; the getters return the
+//  text in the current language.
 // ============================================================================
 
 #include <cctype>
 #include <string>
 #include <utility>
 
+#include "../Localization/I18n.h"
+
 namespace game {
 
 class Puzzle {
 public:
     Puzzle() = default;
-    Puzzle(int id, std::string title, std::string description, std::string answer,
-           std::string hint, int roomId, std::string rewardItem = std::string(),
+    Puzzle(int id, std::string titleKey, std::string descriptionKey, std::string answer,
+           std::string hintKey, int roomId, std::string rewardItemKey = std::string(),
            bool numericAnswer = false)
-        : id(id), title(std::move(title)), description(std::move(description)),
-          answer(std::move(answer)), hint(std::move(hint)), roomId(roomId),
-          rewardItem(std::move(rewardItem)), numeric(numericAnswer) {}
+        : id(id), titleKey(std::move(titleKey)), descriptionKey(std::move(descriptionKey)),
+          answer(std::move(answer)), hintKey(std::move(hintKey)), roomId(roomId),
+          rewardItemKey(std::move(rewardItemKey)), numeric(numericAnswer) {}
 
     // Case-insensitive, whitespace-trimmed comparison.
     bool checkAnswer(const std::string& attempt) const {
         return normalize(attempt) == normalize(answer);
     }
 
-    const std::string& getHint() const { return hint; }
+    std::string getHint() const { return i18n::t(hintKey); }
     void markSolved() { solved = true; }
     void reset() { solved = false; }
 
     int getId() const { return id; }
-    const std::string& getTitle() const { return title; }
-    const std::string& getDescription() const { return description; }
+    std::string getTitle() const { return i18n::t(titleKey); }
+    std::string getDescription() const { return i18n::t(descriptionKey); }
     int getRoomId() const { return roomId; }
     bool isSolved() const { return solved; }
     bool isNumeric() const { return numeric; }
-    const std::string& getRewardItem() const { return rewardItem; }
+    const std::string& getRewardItem() const { return rewardItemKey; }   // item key
     std::size_t answerLength() const { return normalize(answer).size(); }
 
     // trim + lowercase
@@ -58,12 +62,12 @@ public:
 
 private:
     int id = 0;
-    std::string title;
-    std::string description;
+    std::string titleKey;
+    std::string descriptionKey;
     std::string answer;
-    std::string hint;
+    std::string hintKey;
     int roomId = 0;
-    std::string rewardItem;
+    std::string rewardItemKey;
     bool numeric = false;
     bool solved = false;
 };

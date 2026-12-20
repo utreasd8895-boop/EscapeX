@@ -17,11 +17,13 @@
 #include <string>
 #include <vector>
 
+#include "../Algorithms/Sorting.h"
 #include "../DataStructures/Graph.h"
 #include "../DataStructures/HashTable.h"
 #include "../DataStructures/LinkedList.h"
 #include "../DataStructures/Queue.h"
 #include "../DataStructures/Stack.h"
+#include "CorruptedRecords.h"
 #include "GameConfig.h"
 #include "Player.h"
 #include "PuzzleManager.h"
@@ -36,14 +38,22 @@ struct Action {
     ActionType type = ActionType::Move;
     int previousRoom = 0;     // Move: room to go back to
     int objectId = 0;         // related object / room ID
-    std::string data;         // item name or clue text
-    std::string description;  // human readable
+    std::string data;         // item key or clue key
+    std::string descriptionKey;  // translation key, e.g. "undo.move"
+    std::string argumentKey;     // translation key of its argument
 };
 
 // One hint request, waiting in the Hint Queue.
 struct HintRequest {
     int puzzleId = 0;
-    std::string description;
+};
+
+// One line of the activity history (stored as keys -> shown in any language).
+struct LogEntry {
+    int elapsed = 0;
+    std::string key;
+    std::string argument;
+    bool argumentIsKey = false;
 };
 
 // Returned by every player command.
@@ -61,7 +71,8 @@ struct ObjectView {
     bool hasItem = false;
     bool itemAvailable = false;  // puzzle solved and item not yet taken
     bool itemTaken = false;
-    std::string item;
+    bool opensSortingChallenge = false;
+    std::string item;          // translated item name
 };
 
 class GameManager {
@@ -106,6 +117,15 @@ public:
     std::vector<std::string> getRevealedHints() const;
     int pendingHintCount() const { return static_cast<int>(hintQueue.size()); }
 
+    // ---- sorting challenge: "The Corrupted Records" (Archive) -------------------
+    // The GUI sorts a copy of these records with the C++ algorithms in
+    // Algorithms/Sorting.h, animates the steps, then submits the result here.
+    std::vector<sorting::Record> getCorruptedRecords() const;
+    ActionResult submitSortedRecords(const std::vector<sorting::Record>& result, sorting::Key key,
+                                     sorting::Algorithm algorithm);
+    bool isSortingChallengeSolved() const { return sortingSolved; }
+    void regenerateCorruptedRecords(unsigned int seed);   // "Generate New Records"
+
     // ---- undo (Stack) --------------------------------------------------------
     ActionResult undoLastAction();
     bool canUndo() const { return !undoStack.isEmpty(); }
@@ -139,7 +159,7 @@ public:
 
 private:
     void buildWorld();
-    void log(const std::string& text);
+    void log(const std::string& key, const std::string& argument = std::string(), bool argumentIsKey = false);
     ActionResult notPlaying() const;
     std::string roomName(int roomId) const;
     Room* roomById(int roomId) { return rooms.search(roomId); }
@@ -152,8 +172,10 @@ private:
     ds::Graph roomMap;
     ds::Stack<Action> undoStack;
     ds::Queue<HintRequest> hintQueue;
-    ds::LinkedList<std::string> history;
-    ds::LinkedList<std::string> revealedHints;
+    ds::LinkedList<LogEntry> history;
+    ds::LinkedList<int> revealedHints;        // puzzle IDs whose hint was revealed
+    sorting::Record records[RECORD_COUNT];
+    bool sortingSolved = false;
 
     int remaining = GAME_DURATION_SECONDS;
     int hintsUsedCount = 0;

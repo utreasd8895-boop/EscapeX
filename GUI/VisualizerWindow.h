@@ -28,10 +28,25 @@ class HashCanvas;
 class TreeCanvas;
 class GraphCanvas;
 
+// The real structures live here, owned by MainWindow, so their contents
+// survive when the page is rebuilt (e.g. after switching the language).
+struct VisualizerModel {
+    ds::Stack<std::string> stack;
+    ds::Queue<std::string> queue;
+    ds::LinkedList<std::string> list;
+    ds::HashTable<std::string> hash{7};
+    ds::BinarySearchTree<int> bst;
+    ds::Graph graph;
+};
+
+class SortingWidget;
+
 class VisualizerWindow : public QWidget {
     Q_OBJECT
 public:
-    explicit VisualizerWindow(QWidget* parent = nullptr);
+    explicit VisualizerWindow(VisualizerModel* model, QWidget* parent = nullptr);
+    QTabWidget* tabWidget() const { return tabs; }
+    SortingWidget* sortingWidget() const { return sorter; }
 
 signals:
     void backRequested();
@@ -58,13 +73,16 @@ private:
     bool readText(QLineEdit* edit, TabUi& ui, std::string& out);
     bool readInt(QLineEdit* edit, TabUi& ui, int& out, const QString& fieldName);
 
-    // the REAL structures
-    ds::Stack<std::string> stack;
-    ds::Queue<std::string> queue;
-    ds::LinkedList<std::string> list;
-    ds::HashTable<std::string> hash{7};
-    ds::BinarySearchTree<int> bst;
-    ds::Graph graph;
+    QWidget* buildSortingTab();
+
+    // the REAL structures (references into the shared model)
+    ds::Stack<std::string>& stack;
+    ds::Queue<std::string>& queue;
+    ds::LinkedList<std::string>& list;
+    ds::HashTable<std::string>& hash;
+    ds::BinarySearchTree<int>& bst;
+    ds::Graph& graph;
+    SortingWidget* sorter = nullptr;
 
     QTabWidget* tabs = nullptr;
     StackCanvas* stackCanvas = nullptr;

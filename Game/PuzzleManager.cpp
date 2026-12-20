@@ -9,33 +9,13 @@ PuzzleManager::PuzzleManager() = default;
 void PuzzleManager::loadDefaultPuzzles() {
     clearAll();
 
-    addPuzzle(Puzzle(
-        PUZZLE_LAB, "Puzzle 101 - Laboratory Code",
-        "The desk drawer is sealed by a digital lock. The researcher left a number "
-        "sequence on the whiteboard: 3, 6, 12, 24, ?\n"
-        "Enter the missing number to open the drawer.",
-        "48",
-        "Each number is exactly double the previous one: 24 x 2 = ?",
-        ROOM_LAB, ITEM_LAB_KEY, true));
-
-    addPuzzle(Puzzle(
-        PUZZLE_ARCHIVE, "Puzzle 102 - Archive Cipher",
-        "The safe shows an encrypted word: FTDBQF\n"
-        "A bookmark on the shelf explains the cipher. Decode the word and type it "
-        "to open the safe.",
-        "ESCAPE",
-        "Move every letter ONE step back in the alphabet: F->E, T->S, D->C ...",
-        ROOM_ARCHIVE, ITEM_ACCESS_CARD, false));
-
-    addPuzzle(Puzzle(
-        PUZZLE_FINAL, "Puzzle 103 - Final Security Code",
-        "The exit keypad asks for the final security code.\n"
-        "The monitors explain how the code is built from what you found in the "
-        "Laboratory and the Archive.",
-        "486",
-        "Write the Laboratory drawer code (48) and then the number of letters in "
-        "the Archive password (ESCAPE has 6).",
-        ROOM_CONTROL, std::string(), true));
+    // Texts are translation keys (see Localization/Translations.cpp).
+    addPuzzle(Puzzle(PUZZLE_LAB, "puzzle.101.title", "puzzle.101.desc", "48", "puzzle.101.hint",
+                     ROOM_LAB, ITEM_LAB_KEY, true));
+    addPuzzle(Puzzle(PUZZLE_ARCHIVE, "puzzle.102.title", "puzzle.102.desc", "ESCAPE", "puzzle.102.hint",
+                     ROOM_ARCHIVE, ITEM_ACCESS_CARD, false));
+    addPuzzle(Puzzle(PUZZLE_FINAL, "puzzle.103.title", "puzzle.103.desc", "486", "puzzle.103.hint",
+                     ROOM_CONTROL, std::string(), true));
 
     // Progression tree (exactly as in the project brief)
     setRootPuzzle(PUZZLE_LAB);
@@ -115,7 +95,7 @@ int PuzzleManager::puzzleForRoom(int roomId) const {
 std::string PuzzleManager::prerequisiteText(int id) const {
     int parent = 0;
     if (tree.parentOf(id, parent) && !isSolved(parent)) {
-        return "Solve Puzzle " + std::to_string(parent) + " first.";
+        return i18n::t("lock.solveFirst", std::to_string(parent));
     }
     return std::string();
 }

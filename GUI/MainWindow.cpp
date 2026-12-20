@@ -1,6 +1,8 @@
 #include "MainWindow.h"
 
 #include <QApplication>
+#include <QFile>
+#include <QSettings>
 #include <QFrame>
 #include <QGridLayout>
 #include <QHBoxLayout>
@@ -14,6 +16,7 @@
 
 #include "GameWindow.h"
 #include "Theme.h"
+#include "Tr.h"
 #include "VisualizerWindow.h"
 
 namespace {
@@ -55,28 +58,129 @@ QPushButton* menuButton(const QString& text, const char* name = "menuButton") {
 
 } // namespace
 
-MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), manager(std::make_unique<game::GameManager>()) {
-    setWindowTitle(tr("EscapeX - The Mystery Laboratory"));
+MainWindow::MainWindow(QWidget* parent)
+    : QMainWindow(parent), manager(std::make_unique<game::GameManager>()),
+      labModel(std::make_unique<VisualizerModel>()) {
     setMinimumSize(1200, 760);
     resize(1440, 880);
 
+    // Restore the saved language (QSettings = the desktop equivalent of localStorage).
+    const QString saved = QSettings().value(QStringLiteral("language"), QStringLiteral("en")).toString();
+    i18n::setLanguage(i18n::languageFromCode(saved.toStdString()));
+    applyStyle();
+
+    auto* root = new QWidget;
+    root->setObjectName(QStringLiteral("page"));
+    auto* v = new QVBoxLayout(root);
+    v->setContentsMargins(0, 0, 0, 0);
+    v->setSpacing(0);
+    header = buildHeader();
+    v->addWidget(header);
     stack = new QStackedWidget;
+    v->addWidget(stack, 1);
+    setCentralWidget(root);
+
+    buildPages();
+    goToMenu();
+}
+
+// ============================================================================
+//  Global header with the language switcher
+// ============================================================================
+QWidget* MainWindow::buildHeader() {
+    auto* bar = new QFrame;
+    bar->setObjectName(QStringLiteral("header"));
+    auto* h = new QHBoxLayout(bar);
+    h->setContentsMargins(18, 8, 18, 8);
+    auto* brand = new QLabel(QStringLiteral("<span style='color:#22d3ee;font-weight:800;font-size:20px;'>Escape</span>"
+                                            "<span style='color:#a855f7;font-weight:800;font-size:20px;'>X</span>"));
+    brand->setLayoutDirection(Qt::LeftToRight);
+    h->addWidget(brand);
+    h->addStretch();
+    englishButton = new QPushButton(QStringLiteral("English"));
+    arabicButton = new QPushButton(QStringLiteral("العربية"));   // العربية
+    for (QPushButton* b : {englishButton, arabicButton}) {
+        b->setObjectName(QStringLiteral("langButton"));
+        b->setCheckable(true);
+        b->setCursor(Qt::PointingHandCursor);
+        h->addWidget(b);
+    }
+    connect(englishButton, &QPushButton::clicked, this, [this]() { setLanguage(i18n::Language::English); });
+    connect(arabicButton, &QPushButton::clicked, this, [this]() { setLanguage(i18n::Language::Arabic); });
+    updateLanguageButtons();
+    return bar;
+}
+
+void MainWindow::updateLanguageButtons() {
+    englishButton->setChecked(i18n::language() == i18n::Language::English);
+    arabicButton->setChecked(i18n::language() == i18n::Language::Arabic);
+}
+
+void MainWindow::applyStyle() {
+    QString css;
+    QFile style(QStringLiteral(":/styles/dark.qss"));
+    if (style.open(QIODevice::ReadOnly | QIODevice::Text)) css = QString::fromUtf8(style.readAll());
+    if (i18n::isRightToLeft()) {
+        QFile rtl(QStringLiteral(":/styles/rtl.qss"));
+        if (rtl.open(QIODevice::ReadOnly | QIODevice::Text)) css += QString::fromUtf8(rtl.readAll());
+    }
+    qApp->setStyleSheet(css);
+    QApplication::setLayoutDirection(i18n::isRightToLeft() ? Qt::RightToLeft : Qt::LeftToRight);
+    setWindowTitle(T("main.001"));
+}
+
+void MainWindow::setLanguage(i18n::Language language) {
+    if (language == i18n::language()) {
+        updateLanguageButtons();
+        return;
+    }
+    QWidget* current = stack->currentWidget();
+    const int page = current == game ? 1 : current == visualizer ? 2 : current == instructions ? 3
+                   : current == result ? 4 : 0;
+    const int labTab = visualizer ? visualizer->tabWidget()->currentIndex() : 0;
+
+    i18n::setLanguage(language);
+    QSettings().setValue(QStringLiteral("language"), QString::fromLatin1(i18n::languageCode()));
+    applyStyle();
+    updateLanguageButtons();
+    buildPages();                      // every text is created again in the new language
+
+    switch (page) {
+    case 1:
+        game->attachToRunningGame();
+        game->resumeSession();
+        showPage(game);
+        break;
+    case 2:
+        visualizer->tabWidget()->setCurrentIndex(labTab);
+        showPage(visualizer);
+        break;
+    case 3: showPage(instructions); break;
+    case 4: onGameFinished(lastWon); break;
+    default: goToMenu(); break;
+    }
+}
+
+void MainWindow::buildPages() {
+    if (game) game->pauseSession();
+    for (QWidget* w : {menu, static_cast<QWidget*>(game), static_cast<QWidget*>(visualizer), instructions, result}) {
+        if (w) {
+            stack->removeWidget(w);
+            w->deleteLater();
+        }
+    }
     menu = buildMenu();
     game = new GameWindow(manager.get());
-    visualizer = new VisualizerWindow;
+    visualizer = new VisualizerWindow(labModel.get());
     instructions = buildInstructions();
     result = buildResult();
     for (QWidget* w : {menu, static_cast<QWidget*>(game), static_cast<QWidget*>(visualizer), instructions, result}) {
         stack->addWidget(w);
     }
-    setCentralWidget(stack);
-
     connect(game, &GameWindow::finished, this, &MainWindow::onGameFinished);
     connect(game, &GameWindow::menuRequested, this, &MainWindow::goToMenu);
     connect(game, &GameWindow::restartRequested, this, &MainWindow::startNewGame);
     connect(visualizer, &VisualizerWindow::backRequested, this, &MainWindow::goToMenu);
-
-    goToMenu();
 }
 
 MainWindow::~MainWindow() = default;
@@ -97,12 +201,12 @@ QWidget* MainWindow::buildMenu() {
     title->setAlignment(Qt::AlignCenter);
     outer->addWidget(title);
 
-    auto* subtitle = new QLabel(tr("THE MYSTERY LABORATORY"));
+    auto* subtitle = new QLabel(T("main.002"));
     subtitle->setObjectName(QStringLiteral("subtitle"));
     subtitle->setAlignment(Qt::AlignCenter);
     outer->addWidget(subtitle);
 
-    auto* tagline = new QLabel(tr("Three rooms. Three puzzles. Ten minutes before the lockdown becomes permanent."));
+    auto* tagline = new QLabel(T("main.003"));
     tagline->setObjectName(QStringLiteral("muted"));
     tagline->setAlignment(Qt::AlignCenter);
     outer->addWidget(tagline);
@@ -110,17 +214,16 @@ QWidget* MainWindow::buildMenu() {
 
     auto* buttons = new QVBoxLayout;
     buttons->setSpacing(12);
-    auto* start = menuButton(tr("Start Game"), "menuPrimary");
-    continueButton = menuButton(tr("Continue Game"));
-    auto* lab = menuButton(tr("Data Structures Lab"));
-    auto* help = menuButton(tr("Instructions"));
-    auto* exit = menuButton(tr("Exit"));
+    auto* start = menuButton(T("main.004"), "menuPrimary");
+    continueButton = menuButton(T("main.005"));
+    auto* lab = menuButton(T("main.006"));
+    auto* help = menuButton(T("main.007"));
+    auto* exit = menuButton(T("main.008"));
     for (QPushButton* b : {start, continueButton, lab, help, exit}) buttons->addWidget(b, 0, Qt::AlignHCenter);
     outer->addLayout(buttons);
     outer->addStretch(3);
 
-    auto* footer = new QLabel(tr("C++17 • Qt 6 Widgets • Stack • Queue • Linked List • "
-                                 "Hash Table • Binary Tree • Graph"));
+    auto* footer = new QLabel(T("main.009"));
     footer->setObjectName(QStringLiteral("muted"));
     footer->setAlignment(Qt::AlignCenter);
     outer->addWidget(footer);
@@ -145,10 +248,10 @@ QWidget* MainWindow::buildInstructions() {
     v->setSpacing(14);
 
     auto* top = new QHBoxLayout;
-    auto* back = new QPushButton(tr("←  Main Menu"));
+    auto* back = new QPushButton(T("vis.001"));
     back->setCursor(Qt::PointingHandCursor);
     connect(back, &QPushButton::clicked, this, &MainWindow::goToMenu);
-    auto* title = new QLabel(tr("How to play"));
+    auto* title = new QLabel(T("main.010"));
     title->setObjectName(QStringLiteral("roomTitle"));
     top->addWidget(back);
     top->addSpacing(14);
@@ -158,39 +261,7 @@ QWidget* MainWindow::buildInstructions() {
     auto* text = new QTextBrowser;
     text->setOpenExternalLinks(false);
     const int minutes = game::GAME_DURATION_SECONDS / 60;
-    text->setHtml(tr(
-        "<style>h2{color:#22d3ee;margin-top:18px;} p,li{color:#cbd5e1;font-size:14px;line-height:150%;}"
-        "b{color:#e2e8f0;} .ds{color:#a855f7;font-weight:bold;}</style>"
-        "<h2>The story</h2>"
-        "<p>You wake up inside a secret research laboratory. An unknown security system has triggered a "
-        "<b>LOCKDOWN</b>. Find clues, solve three puzzles and reach the exit of the Security Control Room "
-        "before the countdown reaches zero.</p>"
-        "<h2>Moving between rooms</h2>"
-        "<p>The <b>Explore - doors</b> section (left) lists the rooms connected to yours. Locked doors show "
-        "<b>[LOCKED]</b>: the Archive opens with the <b>Laboratory Key</b>, the Control Room with the "
-        "<b>Security Access Card</b>. The Storage room is optional and always open. The room map is a "
-        "<span class='ds'>Graph</span>, and the route under the doors is computed with <span class='ds'>BFS</span>.</p>"
-        "<h2>Discovering clues</h2>"
-        "<p>Click an object to inspect it. Useful notes are added to <b>Collected clues</b> (right). Objects "
-        "with a lock (drawer, safe) open after you solve the room's puzzle - then click <b>Take ...</b> to "
-        "collect the item into your inventory.</p>"
-        "<h2>Solving puzzles</h2>"
-        "<p>The centre panel shows the puzzle of your current room. Type the answer and press <b>Submit</b> "
-        "(or Enter). Answers ignore upper/lower case and extra spaces. Puzzles are stored in a "
-        "<span class='ds'>Hash Table</span> by ID and unlock in the order of the progression "
-        "<span class='ds'>Binary Tree</span>: 101 first, then 102 and 103.</p>"
-        "<h2>Hint system</h2>"
-        "<p><b>Request Hint</b> adds a request for the current puzzle to the hint <span class='ds'>Queue</span>. "
-        "<b>Process Next</b> answers the OLDEST request first (FIFO) and shows the hint in the centre panel. "
-        "Used hints are counted in your final result.</p>"
-        "<h2>Undo</h2>"
-        "<p><b>Undo</b> reverses the most recent reversible action using a <span class='ds'>Stack</span> (LIFO): "
-        "moving to a room, collecting an item (its door locks again) or discovering a clue. Solved puzzles, "
-        "consumed hints and the timer are <b>never</b> rolled back.</p>"
-        "<h2>Countdown</h2>"
-        "<p>You have <b>%1 minutes</b>. The timer turns red during the last minute. When it reaches 00:00 the game "
-        "is over. The countdown stops as soon as you escape. Every action is written to the "
-        "<b>Activity history</b> - a <span class='ds'>Linked List</span>.</p>")
+    text->setHtml(T("main.011")
                       .arg(minutes));
     v->addWidget(text, 1);
     return page;
@@ -233,7 +304,7 @@ QWidget* MainWindow::buildResult() {
     resultPrimary->setObjectName(QStringLiteral("primary"));
     resultPrimary->setCursor(Qt::PointingHandCursor);
     resultPrimary->setMinimumHeight(42);
-    auto* toMenu = new QPushButton(tr("Main Menu"));
+    auto* toMenu = new QPushButton(T("main.012"));
     toMenu->setCursor(Qt::PointingHandCursor);
     toMenu->setMinimumHeight(42);
     row->addWidget(resultPrimary);
@@ -250,20 +321,19 @@ QWidget* MainWindow::buildResult() {
 }
 
 void MainWindow::onGameFinished(bool won) {
+    lastWon = won;
     const game::GameManager& gm = *manager;
     const QString time = QString::fromStdString(game::GameManager::formatTime(gm.elapsedSeconds()));
     if (won) {
-        resultTitle->setText(tr("YOU ESCAPED!"));
+        resultTitle->setText(T("main.013"));
         resultTitle->setStyleSheet(QStringLiteral("color:#34d399;"));
-        resultSubtitle->setText(tr("The final security code was accepted and the exit door slid open. "
-                                   "Congratulations, %1!").arg(QString::fromStdString(gm.getPlayerName())));
-        resultPrimary->setText(tr("Play Again"));
+        resultSubtitle->setText(T("main.014").arg(QString::fromStdString(gm.getPlayerName())));
+        resultPrimary->setText(T("main.015"));
     } else {
-        resultTitle->setText(tr("SYSTEM LOCKDOWN"));
+        resultTitle->setText(T("main.016"));
         resultTitle->setStyleSheet(QStringLiteral("color:#f87171;"));
-        resultSubtitle->setText(tr("The countdown reached zero and the laboratory was sealed. "
-                                   "Your progress is shown below - try again!"));
-        resultPrimary->setText(tr("Restart"));
+        resultSubtitle->setText(T("main.017"));
+        resultPrimary->setText(T("main.018"));
     }
 
     const game::Room* room = gm.getCurrentRoom();
@@ -281,14 +351,14 @@ void MainWindow::onGameFinished(bool won) {
         resultGrid->addWidget(value, line, 1, Qt::AlignRight);
         ++line;
     };
-    row(tr("Result"), won ? tr("Escaped") : tr("Failed - time ran out"));
-    row(tr("Total time"), time + tr(" of ") + QString::fromStdString(game::GameManager::formatTime(gm.totalSeconds())));
-    row(tr("Puzzles solved"), QStringLiteral("%1 / %2").arg(gm.puzzlesSolved()).arg(gm.totalPuzzles()));
-    row(tr("Items collected"), QString::number(gm.getInventory().size()));
-    row(tr("Clues discovered"), QString::number(gm.getClues().size()));
-    row(tr("Hints used"), QString::number(gm.hintsUsed()));
-    row(tr("Wrong answers"), QString::number(gm.wrongAnswers()));
-    if (room) row(tr("Last room"), QString::fromStdString(room->getName()));
+    row(T("vis.009"), won ? T("main.019") : T("main.020"));
+    row(T("main.021"), time + T("main.022") + QString::fromStdString(game::GameManager::formatTime(gm.totalSeconds())));
+    row(T("main.023"), QStringLiteral("%1 / %2").arg(gm.puzzlesSolved()).arg(gm.totalPuzzles()));
+    row(T("main.024"), QString::number(gm.getInventory().size()));
+    row(T("main.025"), QString::number(gm.getClues().size()));
+    row(T("main.026"), QString::number(gm.hintsUsed()));
+    row(T("main.027"), QString::number(gm.wrongAnswers()));
+    if (room) row(T("main.028"), QString::fromStdString(room->getName()));
     showPage(result);
 }
 

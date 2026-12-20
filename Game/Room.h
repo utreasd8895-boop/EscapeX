@@ -2,29 +2,35 @@
 // ============================================================================
 //  Room.h - a physical room (stored in a HashTable keyed by room ID).
 //  Its interactive objects are kept in a manually implemented LinkedList.
+//  Names, descriptions and clues are translation keys.
 // ============================================================================
 
 #include <string>
 #include <utility>
 
 #include "../DataStructures/LinkedList.h"
+#include "../Localization/I18n.h"
 
 namespace game {
 
 struct RoomObject {
     int id = 0;
-    std::string name;
-    std::string description;   // shown when inspected
-    std::string clue;          // discovered when inspected (empty = none)
-    int requiredPuzzle = 0;    // puzzle that must be solved to take the item
-    std::string item;          // collectable item (empty = none)
+    std::string nameKey;
+    std::string descriptionKey;   // shown when inspected
+    std::string clueKey;          // discovered when inspected (empty = none)
+    int requiredPuzzle = 0;       // puzzle that must be solved to take the item
+    std::string itemKey;          // collectable item (empty = none)
+    bool opensSortingChallenge = false;
+
+    std::string name() const { return i18n::t(nameKey); }
+    std::string description() const { return i18n::t(descriptionKey); }
 };
 
 class Room {
 public:
     Room() = default;
-    Room(int id, std::string name, std::string description, bool unlocked)
-        : id(id), name(std::move(name)), description(std::move(description)), unlocked(unlocked) {}
+    Room(int id, std::string nameKey, std::string descriptionKey, bool unlocked)
+        : id(id), nameKey(std::move(nameKey)), descriptionKey(std::move(descriptionKey)), unlocked(unlocked) {}
 
     Room(Room&&) noexcept = default;
     Room& operator=(Room&&) noexcept = default;
@@ -36,8 +42,9 @@ public:
     bool isUnlocked() const { return unlocked; }
 
     int getId() const { return id; }
-    const std::string& getName() const { return name; }
-    const std::string& getDescription() const { return description; }
+    std::string getName() const { return i18n::t(nameKey); }
+    std::string getDescription() const { return i18n::t(descriptionKey); }
+    const std::string& getNameKey() const { return nameKey; }
 
     void addObject(const RoomObject& object) { objects.insertAtEnd(object); }
 
@@ -49,8 +56,8 @@ public:
 
 private:
     int id = 0;
-    std::string name;
-    std::string description;
+    std::string nameKey;
+    std::string descriptionKey;
     bool unlocked = false;
     ds::LinkedList<RoomObject> objects;
 };
