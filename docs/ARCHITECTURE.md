@@ -56,6 +56,12 @@
 * `undoLastAction` – Stack pop. Timer and consumed hints are never restored.
 * `tick()` – called by a `QTimer` every second; stops after victory/defeat.
 
+## Sorting and localization
+
+* `Algorithms/Sorting.h` – Bubble / Insertion / Merge / Quick Sort, freestanding C++ that records every step.
+  Used by `GameManager::submitSortedRecords` (verification), the Qt `SortingWidget`, and `Web/sorting_wasm.cpp`.
+* `Localization/` – one English/Arabic dictionary used by the game logic, the Qt GUI and the web preview.
+
 ## Progression tree vs room graph
 
 ```
@@ -73,6 +79,7 @@ can only be entered with the Access Card from Puzzle 102.
 
 | Puzzle | Clues | Answer |
 |---|---|---|
+| (Sorting challenge) | classified file: "the word is split across the records, in the order they were written" | sort by **Timestamp** → `SAFE=FTDBQF` |
 | 101 Laboratory Code | desk paper `3, 6, 12, 24, ?` + terminal "doubling sequence" | `48` |
 | 102 Archive Cipher | bookmark "one step back" + file `FTDBQF` | `ESCAPE` |
 | 103 Final Security Code | monitor "drawer code + letters in archive password", storage note "3 digits" | `486` |

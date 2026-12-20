@@ -7,6 +7,8 @@ Data Structures course. The player escapes a locked research lab across three ro
 | Main menu | Game dashboard |
 |---|---|
 | ![menu](docs/screenshots/01_main_menu.png) | ![game](docs/screenshots/03_game_lab.png) |
+| **Sorting Challenge – Quick Sort (pivot, compares, final positions)** | **النسخة العربية (RTL)** |
+| ![sorting](docs/screenshots/06_sorting_quick_midway.png) | ![arabic](docs/screenshots/17_ar_game_archive.png) |
 | **Visualizer – Binary Search Tree** | **Visualizer – Graph BFS** |
 | ![tree](docs/screenshots/13_vis_tree.png) | ![graph](docs/screenshots/15_vis_graph.png) |
 
@@ -19,7 +21,15 @@ More screenshots: [`docs/screenshots/`](docs/screenshots).
 - **10-minute countdown** driven by `QTimer`. The duration is set in one place: `Game/GameConfig.h`.
 - **Undo** (Stack), **Hint Request Queue** (Queue), **Activity history** (Linked List), **puzzles and rooms by ID**
   (Hash Table), **puzzle progression** (Binary Tree), and the **room map with a BFS route** (Graph).
-- **Data Structures Lab** with six tabs. Every button runs the real operation, then the structure is redrawn and the
+- **The Corrupted Records – Sorting Challenge** (Archive): sort 11 damaged records by **ID, Priority or Timestamp**
+  with **Bubble, Insertion, Merge or Quick Sort** (all written from scratch in C++, `Algorithms/Sorting.h`). Only the
+  chronological order reveals the safe word, and Puzzle 102 stays locked until the records are recovered.
+- **Animated sorting visualizer** – vertical bars, record IDs, colours for compared / swapped / pivot / merging / final
+  elements, Start · Pause · Resume · Next Step · Previous Step · Reset · Generate New Records · speed slider, live
+  comparisons / swaps / moves and complexity tables. The animation **replays the exact steps recorded by the C++ code**.
+- **Full English / العربية support** – language switcher in the header, right-to-left layout, every room, message,
+  button, explanation and error translated (Egyptian Arabic, technical terms kept in English), saved between runs.
+- **Data Structures Lab** with seven tabs (the six structures + Sorting). Every button runs the real operation, then the structure is redrawn and the
   tab explains what happened and its time complexity.
 - Victory and Game Over screens with statistics, plus Play Again / Restart / Main Menu buttons.
 - No STL containers stand in for the six structures (`std::stack`, `std::queue`, `std::list`, `std::map`, and
@@ -100,10 +110,13 @@ EscapeX/
 ├── CMakeLists.txt          # EscapeXCore library + EscapeX app + tests
 ├── main.cpp                # loads the dark theme, shows MainWindow
 ├── DataStructures/         # Stack, Queue, LinkedList, HashTable, BinaryTree, Graph (header-only templates)
-├── Game/                   # GameConfig, Player, Puzzle, Room, GameManager, PuzzleManager (no Qt)
-├── GUI/                    # MainWindow, GameWindow, VisualizerWindow, DsCanvas, RoomScene, Theme
-├── Resources/              # resources.qrc, styles/dark.qss, images/icon.png
-├── Tests/                  # DataStructureTests, GameTests, GuiSmokeTest, TestFramework.h
+├── Algorithms/Sorting.h    # Bubble / Insertion / Merge / Quick Sort + step recording (no STL, no std::sort)
+├── Localization/           # I18n (lookup, placeholders) + Translations.cpp = the ONE English/Arabic dictionary
+├── Web/                    # browser preview: sorting_wasm.cpp (C++ -> WebAssembly), template, build_web.py
+├── Game/                   # GameConfig, Player, Puzzle, Room, GameManager, PuzzleManager, CorruptedRecords (no Qt)
+├── GUI/                    # MainWindow, GameWindow, VisualizerWindow, SortingWidget, DsCanvas, RoomScene, Tr, Theme
+├── Resources/              # resources.qrc, styles/dark.qss, styles/rtl.qss, images/icon.png
+├── Tests/                  # DataStructureTests, GameTests, SortingTests, GuiSmokeTest, TestFramework.h
 └── docs/                   # ARCHITECTURE, TECHNICAL_REPORT, PRESENTATION, screenshots
 ```
 
@@ -115,8 +128,9 @@ Presentation outline: [`docs/PRESENTATION.md`](docs/PRESENTATION.md)
 
 1. **Laboratory**: inspect *Research Desk* and *Computer Terminal* → Puzzle 101: `3, 6, 12, 24, ?` → **48**
    → *Take Laboratory Key* → the Archive door unlocks.
-2. **Archive**: inspect *Bookshelves* (shift one letter back) and *Classified Files* (`FTDBQF`) → Puzzle 102 → **ESCAPE**
-   → *Take Security Access Card* → the Control Room unlocks.
+2. **Archive**: inspect *Bookshelves* (shift one letter back) and *Classified Files* → *Open Sorting Challenge* →
+   sort by **Timestamp** (any algorithm) → the characters read `SAFE=FTDBQF` → Puzzle 102 → **ESCAPE**
+   → *Take Security Access Card* → the Control Room unlocks. (Sorting by ID or Priority works but leaves the message scrambled.)
 3. **Control Room**: inspect *Computer Monitors* (drawer code + letters in the password) → Puzzle 103 → **486** → escaped.
 4. *Optional*: the Storage room note says the final code has 3 digits.
 
@@ -125,10 +139,37 @@ Presentation outline: [`docs/PRESENTATION.md`](docs/PRESENTATION.md)
 | Suite | What it covers |
 |---|---|
 | `DataStructureTests` (170 checks) | LIFO/FIFO, empty structures and underflow, head/middle/tail deletion, forced hash collisions and their removal, negative keys, BST insert/search/3 traversals/clear, graph connectivity, BFS, disconnected vertices, path reconstruction, 10-vertex limit |
-| `GameTests` (137 checks) | correct and wrong answers, locked rooms and puzzles, duplicate items, Undo (the timer is not rewound and hints are not restored), FIFO hints, victory, game over (countdown stops), full restart |
-| `GuiSmokeTest` | plays a full game through the real buttons, checks victory and game over, and drives every visualizer tab |
+| `SortingTests` (27 checks, thousands of arrays) | all 4 algorithms × 3 keys × sizes 0–40, empty / one / sorted / reversed / all-equal input, duplicates keep their IDs (stability of Bubble/Insertion/Merge), exact best/worst-case comparison counts, replaying the recorded steps reproduces the sorted array |
+| `GameTests` (182 checks) | correct and wrong answers, locked rooms and puzzles, duplicate items, Undo (the timer is not rewound and hints are not restored), FIFO hints, victory, game over (countdown stops), full restart |
+| `GuiSmokeTest` (21 checks) | plays a full game through the real buttons (including the sorting challenge with a wrong and a right property), victory, game over, the sorting lab tab, switching to Arabic and back while a game is running |
 
-All suites also pass under AddressSanitizer + UndefinedBehaviorSanitizer (no leaks, no invalid memory access).
+All console suites also pass under AddressSanitizer + UndefinedBehaviorSanitizer (no leaks, no invalid memory access).
+
+## Localization (English / العربية)
+
+* **One dictionary**: `Localization/Translations.cpp` – every row is `{key, English, Arabic}` (432 rows).
+* `i18n::t("msg.entered", roomName)` fills `%1 %2 %3` placeholders; lookups go through our own `ds::HashTable`.
+* The game logic stores **keys**, not sentences (history, clues, items, undo descriptions), so switching the language
+  re-renders everything – even the history written before the switch.
+* Qt side: `QApplication::setLayoutDirection(Qt::RightToLeft)`, an extra `rtl.qss` (no letter-spacing for Arabic,
+  right-aligned buttons), all pages rebuilt; the running game, its timer and the lab data are kept.
+  The choice is saved with `QSettings` (the desktop equivalent of `localStorage`).
+* To add or fix a translation, edit only `Translations.cpp` (and run `python3 Web/build_web.py` for the web preview).
+
+## Sorting in C++ – also on the web (WebAssembly)
+
+The four algorithms live in **one header**, `Algorithms/Sorting.h`, that uses no standard library at all. It is
+compiled twice:
+
+1. into the Qt application (normal C++),
+2. into `Web/sorting.wasm` with `clang++ --target=wasm32` (no Emscripten needed) for the browser preview.
+
+The web page copies the records into WebAssembly memory, calls `sort_records(algorithm, key, n)`, reads back the
+recorded steps and only **animates** them – JavaScript never sorts. Rebuild the page with:
+
+```bash
+python3 Web/build_web.py        # needs clang++ with the wasm32 target and wasm-ld
+```
 
 ## Suggested team split (3 students)
 

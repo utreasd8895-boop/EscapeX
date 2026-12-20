@@ -181,6 +181,15 @@ const Entry kEntries[] = {
 {"log.sort.attempt", "Sorted the corrupted records (%1).", "رتّبتي السجلات البايظة (%1)."},
 {"log.sort.done", "Recovered the corrupted records.", "رجّعتي السجلات البايظة."},
 
+// ------------------------------------------------- web preview only ------
+{"web.note", "Browser preview of the Qt desktop app. The sorting algorithms run the real C++ code (Algorithms/Sorting.h) compiled to WebAssembly; the rest of the game logic is mirrored in JavaScript.",
+ "معاينة في المتصفح لبرنامج Qt. الـ sorting algorithms بتشتغل بكود الـ C++ الحقيقي (Algorithms/Sorting.h) بعد ما اتحوّل لـ WebAssembly، وباقي منطق اللعبة متكرر بـ JavaScript."},
+{"web.nav.menu", "Menu", "القائمة"},
+{"web.nav.game", "Game", "اللعبة"},
+{"web.nav.lab", "Data Structures Lab", "معمل الـ Data Structures"},
+{"web.nav.help", "How to play", "طريقة اللعب"},
+{"web.wasmFail", "The WebAssembly sorting module could not be loaded, so sorting is unavailable in this browser.", "مقدرناش نحمّل موديول الـ WebAssembly، فالـ Sorting مش متاح في المتصفح ده."},
+{"web.engine", "Engine: C++ (WebAssembly)", "المحرك: C++ (WebAssembly)"},
 // ------------------------------------------------------------ GUI ---------
 {"vis.001", "←  Main Menu",
  "→  القائمة الرئيسية"},

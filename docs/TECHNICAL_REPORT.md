@@ -117,6 +117,42 @@ Laboratory ──── Archive
   Storage ────── Control Room
 ```
 
+## 3.7 Sorting algorithms – `Algorithms/Sorting.h`
+
+All four algorithms work on an array of `Record {id, priority, timestamp, fragment}` and compare only the selected
+key, so a record's fields always move together (IDs are never separated from their values).
+
+| Algorithm | Best | Average | Worst | Extra space | Stable | Idea |
+|---|---|---|---|---|---|---|
+| Bubble Sort | O(n) (no swap in a pass → stop) | O(n²) | O(n²) | O(1) | yes | swap wrong neighbours; the largest bubbles to the end |
+| Insertion Sort | O(n) (already sorted) | O(n²) | O(n²) | O(1) | yes | shift bigger records right, insert into the gap |
+| Merge Sort | O(n log n) | O(n log n) | O(n log n) | O(n) temp array | yes | split in halves, merge sorted halves |
+| Quick Sort (Lomuto, last pivot) | O(n log n) | O(n log n) | O(n²) (sorted input) | O(log n) average recursion | no | partition around a pivot, recurse |
+
+*Duplicates*: keys are compared with `>` only, so equal keys never swap in Bubble/Insertion and Merge takes from the
+left half on ties → stable. Quick Sort handles duplicates correctly but may reorder them.
+
+*Step recording*: every operation is reported to a `Sink` as a `Step` (Compare, Swap, Overwrite = move, Pivot,
+MergeRange, Range, MarkSorted). The Qt `SortingWidget` and the web page replay those steps; "Previous Step" replays
+steps 0..k-1 from the initial array. `SortingTests` proves that replaying the steps reproduces the sorted result.
+
+*The challenge*: 11 records hide the characters of `SAFE=FTDBQF`, one per record, in the order they were written.
+Sorting by Timestamp restores that order; ID and Priority (with duplicates) leave it scrambled. `GameManager::
+submitSortedRecords` verifies (1) the same records, (2) non-decreasing order of the chosen key, (3) the key itself.
+Puzzle 102 stays locked until this succeeds.
+
+*Integration with the web*: `Sorting.h` is freestanding C++ (no STL, no allocation), so `Web/sorting_wasm.cpp`
+compiles it with `clang++ --target=wasm32 -nostdlib` into a 6.5 KB WebAssembly module. JavaScript only writes the
+records into WASM memory, calls `sort_records`, and animates the returned steps.
+
+## 3.8 Localization
+
+`Localization/Translations.cpp` is the single dictionary (key, English, Arabic). `i18n::t()` finds the row through
+a `ds::HashTable<int>` (FNV-1a hash of the key → row index) and fills `%1..%3`. The game stores keys instead of
+finished sentences, so the history, clues, items and undo descriptions are shown in whatever language is active.
+The Qt app switches `layoutDirection` to RTL, appends `rtl.qss`, rebuilds its pages and saves the choice in
+`QSettings`; the web page sets `<html dir="rtl">` and saves the choice in `localStorage`, using the same keys.
+
 ## 4. Game architecture
 
 * `GameManager` is the only class the GUI talks to (`startGame`, `moveToRoom`, `inspectObject`, `collectFromObject`,
@@ -145,7 +181,7 @@ Laboratory ──── Archive
 | Puzzle | Clues | Answer |
 |---|---|---|
 | 101 Laboratory Code | desk paper `3, 6, 12, 24, ?`; terminal: "next number of a doubling sequence" | **48** |
-| 102 Archive Cipher | bookmark: "shift every letter one step back"; file: `FTDBQF` | **ESCAPE** |
+| 102 Archive Cipher | bookmark: "shift every letter one step back"; sorting the corrupted records by Timestamp reveals `FTDBQF` | **ESCAPE** |
 | 103 Final Security Code | monitor: "drawer code followed by number of letters of the archive password"; storage note: "3 digits" | **486** |
 
 Answers are compared after trimming spaces and converting to lower case.
@@ -154,7 +190,8 @@ Answers are compared after trimming spaces and converting to lower case.
 
 * `DataStructureTests`: 170 checks – all six structures, including edge cases (empty structures, underflow, deleting
   the head/middle/tail, forced collisions, negative keys, a disconnected vertex, the 10-vertex limit).
-* `GameTests`: 137 checks – every rule in section 4.
+* `SortingTests`: 27 checks over thousands of generated arrays – section 3.7.
+* `GameTests`: 182 checks – every rule in section 4, the sorting challenge and both languages.
 * `GuiSmokeTest`: clicks through a full game and the six visualizer tabs, and renders every screen.
 
 ## 7. Limitations / future work
