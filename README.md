@@ -180,9 +180,9 @@ python3 Web/build_web.py        # needs clang++ with the wasm32 target and wasm-
 
 | Student | Ownership |
 |---|---|
-| A | `DataStructures/` + `DataStructureTests` + Visualizer tabs Stack/Queue/List |
-| B | `Game/` + `GameTests` + Visualizer tabs Hash/Tree/Graph |
-| C | `GUI/` (menu, dashboard, theme, result screens) + README/report/presentation |
+| Esraa Ramadan | `DataStructures/` + `DataStructureTests` + Visualizer tabs Stack/Queue/List |
+| zainab Ali | `Game/` + `GameTests` + Visualizer tabs Hash/Tree/Graph |
+| Sama Gamal | `GUI/` (menu, dashboard, theme, result screens) + README/report/presentation |
 
 ## Design notes and trade-offs
 
